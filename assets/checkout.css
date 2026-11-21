@@ -1,0 +1,54 @@
+/* Caravel Pay: checkout label and order-received state box. */
+.caravel-pay-label { display: inline-flex; align-items: center; gap: .5em; }
+.caravel-pay-label__icon { height: 1.5em; width: auto; max-width: 6em; }
+.caravel-pay-description { margin: 0; }
+
+/*
+ * Checkout logos (1.2.7): 40x26 tiles shown at 32x21 in one slot. Visa is the base; Mastercard, Apple Pay and Google
+ * Pay each fade in on top of the one before (0.75 s) and stay about 3 s; a covered tile is switched off only once it is
+ * fully hidden, so the white box never thins out. 12 s per loop (two logos: 8 s). assets/paytiles.js keeps the loop
+ * going through checkout redraws. Less motion asked for: Visa and Mastercard side by side, no animation.
+ */
+.caravel-paytiles { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; line-height: 0; vertical-align: middle; margin-left: .5em; }
+.caravel-pay-label .caravel-paytiles { margin-left: 0; }
+.caravel-paytiles > img { display: block; }
+/* The ids beat WooCommerce's own "#payment … li img" and "li img + img" margins, which would shift stacked tiles. */
+.caravel-paytiles > img,
+#payment ul.payment_methods li span.caravel-paytiles > img,
+#payment ul.payment_methods li span.caravel-paytiles > img + img {
+  width: 32px; height: 21px; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; float: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .caravel-paytiles.caravel-paytiles--fade { display: inline-grid; gap: 0; }
+  .caravel-paytiles.caravel-paytiles--fade > img { grid-area: 1 / 1; }
+  .caravel-paytiles.caravel-paytiles--fade:not(.caravel-paytiles--fade4) > img + img { opacity: 0; animation: caravel-paytile-fade 8s ease-in-out infinite; }
+  .caravel-paytiles.caravel-paytiles--fade4 > img:nth-child(2) { opacity: 0; animation: caravel-paytile-mc 12s ease-in-out infinite; }
+  .caravel-paytiles.caravel-paytiles--fade4 > img:nth-child(3) { opacity: 0; animation: caravel-paytile-apple 12s ease-in-out infinite; }
+  .caravel-paytiles.caravel-paytiles--fade4 > img:nth-child(4) { opacity: 0; animation: caravel-paytile-google 12s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .caravel-paytiles.caravel-paytiles--fade4 > img:nth-child(n+3),
+  #payment ul.payment_methods li span.caravel-paytiles.caravel-paytiles--fade4 > img:nth-child(n+3) { display: none; }
+}
+@keyframes caravel-paytile-fade { 0%, 40% { opacity: 0; } 50%, 90% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes caravel-paytile-mc { 0%, 25% { opacity: 0; } 31.25%, 56.25% { opacity: 1; } 56.3%, 100% { opacity: 0; } }
+@keyframes caravel-paytile-apple { 0%, 50% { opacity: 0; } 56.25%, 81.25% { opacity: 1; } 81.3%, 100% { opacity: 0; } }
+@keyframes caravel-paytile-google { 0%, 75% { opacity: 0; } 81.25%, 93.75% { opacity: 1; } 100% { opacity: 0; } }
+
+.caravel-pay-state {
+  border: 1px solid rgba(0, 0, 0, .12);
+  border-radius: 8px;
+  padding: 1em 1.25em;
+  margin: 0 0 1.5em;
+}
+.caravel-pay-state__title { margin: 0 0 .25em; font-size: 1.15em; }
+.caravel-pay-state__text { margin: 0 0 .5em; }
+.caravel-pay-state__actions { margin: .75em 0 0; }
+.caravel-pay-state__meta { margin: .5em 0 0; font-size: .9em; opacity: .8; }
+.caravel-pay-state--paid,
+.caravel-pay-state--finalising { border-color: #1a7f37; }
+.caravel-pay-state--underpaid,
+.caravel-pay-state--review { border-color: #b26b00; }
+.caravel-pay-state--expired,
+.caravel-pay-state--closed { border-color: #8c8f94; }

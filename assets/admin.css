@@ -1,0 +1,17 @@
+/* Caravel Pay: settings page status line and import box. */
+.caravel-pay-status { background: #fff; border: 1px solid #c3c4c7; border-left-width: 4px; padding: 4px 12px; margin: 12px 0 8px; max-width: 900px; }
+.caravel-pay-status--connected { border-left-color: #00a32a; }
+.caravel-pay-status--pending_review,
+.caravel-pay-status--paused { border-left-color: #dba617; }
+.caravel-pay-status--not_connected { border-left-color: #d63638; }
+.caravel-pay-status__line { font-size: 14px; }
+.caravel-pay-status__dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: middle; }
+.caravel-pay-status--connected .caravel-pay-status__dot { color: #00a32a; }
+.caravel-pay-status--pending_review .caravel-pay-status__dot,
+.caravel-pay-status--paused .caravel-pay-status__dot { color: #dba617; }
+.caravel-pay-status--not_connected .caravel-pay-status__dot { color: #d63638; }
+.caravel-pay-status__detail { margin-left: 6px; word-break: break-all; }
+.caravel-pay-status__hint { color: #50575e; }
+.caravel-pay-import { max-width: 900px; margin-top: 24px; }
+.caravel-pay-wallet { word-break: break-all; }
+.caravel-pay-icon-preview { max-height: 28px; vertical-align: middle; margin-right: 12px; }
