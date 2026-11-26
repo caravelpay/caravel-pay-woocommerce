@@ -3,7 +3,7 @@
  * Plugin Name:          Caravel Pay – Card Payments with USDC Payouts for WooCommerce
  * Plugin URI:           https://caravelpay.app/docs/woocommerce
  * Description:          Accept card, Apple Pay and Google Pay in WooCommerce and receive USDC on Polygon in your own wallet, minus the 2% Caravel fee.
- * Version:              1.2.8
+ * Version:              1.2.10
  * Requires at least:    6.6
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CARAVEL_PAY_VERSION', '1.2.8');
+define('CARAVEL_PAY_VERSION', '1.2.10');
 define('CARAVEL_PAY_FILE', __FILE__);
 define('CARAVEL_PAY_DIR', plugin_dir_path(__FILE__));
 

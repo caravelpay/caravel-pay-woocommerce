@@ -4,7 +4,7 @@ Tags: payment gateway, credit card, usdc, crypto, high risk
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.8
+Stable tag: 1.2.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -114,14 +114,14 @@ Yes. Supported store currencies: USD, EUR, GBP, CAD, AUD, NZD, SEK, NOK, DKK, CH
 
 == Changelog ==
 
-= 1.2.8 =
-* New setting "Allow Ethereum payouts", on by default, also after this update. Untick it to accept Polygon only.
-* The card-provider fee example is now about 3%.
+= 1.2.10 =
+* Fix: updated from 1.2.8, a refused PayPal and Venmo change keeps the box on.
+* Fix: a second payment on an order on hold is noted, not completed.
 
-= 1.0.0 to 1.2.7 =
-* First release; "Who pays the fees"; 26 more store currencies and the exchange-rate buffer; PayPal and Venmo for US buyers; the "Revolut" choice; checkout logos; Etherscan links for USDT and ETH; filter caravel_pay_cancel_expired_order.
+= 1.0.0 to 1.2.9 =
+* First release; "Who pays the fees"; 26 more currencies, exchange-rate buffer; PayPal and Venmo for US buyers; the "Revolut" choice; checkout logos; Etherscan links for USDT and ETH; filter caravel_pay_cancel_expired_order; Ethereum payouts; double-payment notes.
 
 == Upgrade Notice ==
 
-= 1.2.8 =
-Turns Ethereum payouts on. Untick "Allow Ethereum payouts" to accept Polygon only.
+= 1.2.10 =
+Fixes double-payment notes and the PayPal and Venmo setting.

@@ -36,6 +36,8 @@ final class Caravel_Pay_Orders {
     const META_EXPIRES = '_caravel_pay_expires_at';
     const META_MERCHANT = '_caravel_pay_merchant_id';
     const META_STATUS = '_caravel_pay_status';
+    /** Every checkout of the order that was paid (since 1.2.9), so a second paid checkout is noted as a double payment. */
+    const META_PAID_CHECKOUTS = '_caravel_pay_paid_checkouts';
     const META_PAID_AMOUNT = '_caravel_pay_paid_amount';
     const META_PAYOUT = '_caravel_pay_payout';
     const META_TX_URL = '_caravel_pay_tx_url';
@@ -213,8 +215,15 @@ final class Caravel_Pay_Orders {
                 $paid_before = (string) $order->get_meta(self::META_PAID_AMOUNT, true);
                 $order->update_meta_data(self::META_PAID_AMOUNT, $paid);
                 if ($changed || $paid !== $paid_before || 'on-hold' !== $order_status) {
-                    /* translators: 1: amount received, 2: checkout amount, 3: checkout id */
-                    $note = sprintf(__('Caravel Pay: underpaid. $%1$s of $%2$s arrived (checkout %3$s). Hold the order and contact the buyer: accept it, ask for the difference, or refund from your wallet.', 'caravel-pay'), '' !== $paid ? $paid : '0.00', $expected, $checkout_id);
+                    // paid_amount is in US dollars and counts up to what the buyer was charged: the fee-inclusive total
+                    // when the buyer pays a fee, else the order total in US dollars (converted for another currency,
+                    // whose own total is shown beside it).
+                    $target = isset($checkout['buyer_total_estimate']) ? $checkout['buyer_total_estimate'] : (Caravel_Pay_Currency::USD === $asked ? $expected : (isset($checkout['usd_amount']) ? $checkout['usd_amount'] : '?'));
+                    if (Caravel_Pay_Currency::USD !== $asked) {
+                        $target .= ' (' . $expected . ' ' . $asked . ')';
+                    }
+                    /* translators: 1: US dollars received, 2: US dollars to pay (for another currency followed by the order total in it), 3: checkout id */
+                    $note = sprintf(__('Caravel Pay: underpaid. $%1$s of $%2$s arrived (checkout %3$s). Hold the order and contact the buyer: accept it, ask for the difference, or refund from your wallet.', 'caravel-pay'), '' !== $paid ? $paid : '0.00', $target, $checkout_id);
                     self::hold($order, $note, $order_status);
                 }
                 break;
@@ -277,12 +286,29 @@ final class Caravel_Pay_Orders {
         $tx_hash = is_array($payout) ? $payout['tx_hash'] : '';
         $tx_url = Caravel_Pay_API::explorer_url($tx_hash, is_array($payout) ? $payout['asset'] : '');
         $previous = (string) $order->get_meta(self::META_STATUS, true);
+        $paid_before = self::paid_checkouts($order);
+        // An order paid or held before 1.2.9 has no list of paid checkouts. 1.2.10: the checkout it had then, its newest,
+        // stands for the one that paid it, so another checkout is told apart even without a transaction id.
+        $current = (string) $order->get_meta(self::META_CHECKOUT, true);
+        $legacy = !$paid_before && 'paid' === $previous && '' !== $current;
+        $double_note = function () use ($checkout_id, $payout, $tx_url, $checkout) {
+            /* translators: 1: checkout id, 2: payout note */
+            return sprintf(__('Caravel Pay checkout %1$s was paid, but this order was already paid. Check for a double payment. %2$s', 'caravel-pay'), $checkout_id, self::payout_note($payout, $tx_url, isset($checkout['payouts']) ? $checkout['payouts'] : array()));
+        };
         if ($order->is_paid()) {
-            if ('paid' !== $previous && 'paid@' . $checkout_id !== $previous && (string) $order->get_transaction_id() !== $tx_hash) {
-                /* translators: 1: checkout id, 2: payout note */
-                $order->add_order_note(sprintf(__('Caravel Pay checkout %1$s was paid, but this order was already paid. Check for a double payment. %2$s', 'caravel-pay'), $checkout_id, self::payout_note($payout, $tx_url, isset($checkout['payouts']) ? $checkout['payouts'] : array())));
+            $transaction = (string) $order->get_transaction_id();
+            // The same payment again: a checkout already recorded as paid, or the transaction that completed the order.
+            // Orders paid before 1.2.9 have no list; without a transaction id, only the order's own checkout is the same.
+            $known = in_array($checkout_id, $paid_before, true) || ('' !== $tx_hash && $transaction === $tx_hash)
+                || (!$paid_before && ('paid@' . $checkout_id === $previous || ('paid' === $previous && '' === $transaction && $checkout_id === $current)));
+            if (!$known) {
+                $order->add_order_note($double_note());
                 self::remember_status($order, 'paid', true, $checkout_id);
+                if ($legacy && '' === $transaction) {
+                    self::remember_paid($order, $current);
+                }
             }
+            self::remember_paid($order, $checkout_id);
             return self::outcome('unchanged', 200, 'Order already paid.');
         }
         $order_status = $order->get_status();
@@ -290,7 +316,23 @@ final class Caravel_Pay_Orders {
             /* translators: 1: checkout id, 2: order status, 3: payout note */
             $order->add_order_note(sprintf(__('Caravel Pay checkout %1$s was paid while the order is "%2$s". The status was left unchanged; please review. %3$s', 'caravel-pay'), $checkout_id, $order_status, self::payout_note($payout, $tx_url, isset($checkout['payouts']) ? $checkout['payouts'] : array())));
             self::remember_status($order, 'paid', true, $checkout_id);
+            self::remember_paid($order, $checkout_id);
             return self::outcome('unchanged', 200, 'Order not completable.');
+        }
+        // 1.2.10: another checkout of this order has paid already, while the order waits (held for a changed total, for
+        // example). This one is a second payment: the order is not completed on top of it, it is held with the
+        // double-payment note, once.
+        if (array_diff($paid_before, array($checkout_id)) || ($legacy && $checkout_id !== $current)) {
+            if (in_array($checkout_id, $paid_before, true)) {
+                return self::outcome('unchanged', 200, 'Second payment for this order, already noted.');
+            }
+            self::hold($order, $double_note(), $order_status);
+            self::remember_status($order, 'paid', true, $checkout_id);
+            if ($legacy) {
+                self::remember_paid($order, $current);
+            }
+            self::remember_paid($order, $checkout_id);
+            return self::outcome('held', 200, 'Second payment for this order.');
         }
         $total = Caravel_Pay_Currency::amount((string) $order->get_total(), $asked);
         if ($total !== $expected || strtoupper((string) $order->get_currency()) !== $asked) {
@@ -298,6 +340,7 @@ final class Caravel_Pay_Orders {
             $note = sprintf(__('Caravel Pay received $%1$s, but the order total is now %2$s. The order was put on hold instead of being completed; check it before shipping. %3$s', 'caravel-pay'), Caravel_Pay_Currency::USD === $asked ? $expected : (isset($checkout['usd_amount']) ? $checkout['usd_amount'] : '?') . ' (' . $expected . ' ' . $asked . ')', (string) $order->get_total() . ' ' . $order->get_currency(), self::payout_note($payout, $tx_url, isset($checkout['payouts']) ? $checkout['payouts'] : array()));
             self::hold($order, $note, $order_status);
             self::remember_status($order, 'paid', true, $checkout_id);
+            self::remember_paid($order, $checkout_id);
             return self::outcome('held', 200, 'Order total changed.');
         }
         if (is_array($payout)) {
@@ -307,6 +350,7 @@ final class Caravel_Pay_Orders {
             $order->update_meta_data(self::META_TX_URL, $tx_url);
         }
         self::remember_status($order, 'paid', true, $checkout_id);
+        self::remember_paid($order, $checkout_id);
         $order->save();
         // WooCommerce completes payment from pending, failed, on-hold and cancelled; make sure a
         // filtered list can't silently skip an expired → paid order.
@@ -375,6 +419,29 @@ final class Caravel_Pay_Orders {
      */
     private static function remember_status($order, $status, $is_current, $checkout_id) {
         $order->update_meta_data(self::META_STATUS, $status . ($is_current ? '' : '@' . $checkout_id));
+    }
+
+    /**
+     * The checkouts of this order that were paid (empty for orders paid before 1.2.9).
+     *
+     * @param WC_Order $order Order.
+     * @return string[]
+     */
+    private static function paid_checkouts($order) {
+        $ids = $order->get_meta(self::META_PAID_CHECKOUTS, true);
+        return is_array($ids) ? array_values(array_filter($ids, 'is_string')) : array();
+    }
+
+    /**
+     * @param WC_Order $order       Order.
+     * @param string   $checkout_id A paid checkout of this order.
+     */
+    private static function remember_paid($order, $checkout_id) {
+        $ids = self::paid_checkouts($order);
+        if (!in_array($checkout_id, $ids, true)) {
+            $ids[] = $checkout_id;
+            $order->update_meta_data(self::META_PAID_CHECKOUTS, $ids);
+        }
     }
 
     /**
