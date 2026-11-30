@@ -67,6 +67,13 @@ final class Caravel_Pay_Checkout {
 
         $saved = $order->get_meta(Caravel_Pay_Orders::META_REQUEST, true);
         $saved = is_array($saved) && !empty($saved) ? $saved : null;
+        // Test mode (1.2.11): an order keeps the mode it was started in; a test order never becomes a real one or back.
+        $test = Caravel_Pay_Test::enabled();
+        $started = null !== $saved || '' !== (string) $order->get_meta(Caravel_Pay_Orders::META_CHECKOUT, true);
+        if ($started && Caravel_Pay_Test::is_test_order($order) !== $test) {
+            return self::error($test ? __('This order was started outside test mode. Place a new order to test.', 'caravel-pay')
+                : __('This was a test order. Please place a new order.', 'caravel-pay'));
+        }
         if (null !== $saved && Caravel_Pay_Orders::request_gateway($order) !== $method) {
             // A payment was started with the other Caravel Pay choice: the order stays with it (checkout places a new order).
             return self::error(__('A payment for this order was started with another payment method. Please go back to checkout to place a new order.', 'caravel-pay'));
@@ -132,6 +139,11 @@ final class Caravel_Pay_Checkout {
             $body = Caravel_Pay_Fees::apply($body, $order);
             // A store that doesn't price in US dollars may add a margin to the converted amount (default 0: nothing is added).
             $body = Caravel_Pay_Currency::apply($body, $order);
+            // Test mode: a test checkout. Outside test mode nothing is added, so a store sends the same bytes as before.
+            if ($test) {
+                $body['test'] = true;
+                $order->update_meta_data(Caravel_Pay_Test::META, 'yes');
+            }
             Caravel_Pay_Cart::remember($order);
             $order->update_meta_data(Caravel_Pay_Orders::META_REQUEST, $body);
             $order->update_meta_data(Caravel_Pay_Orders::META_ATTEMPT, $attempt);
@@ -152,6 +164,11 @@ final class Caravel_Pay_Checkout {
             Caravel_Pay_Log::error('Order ' . $order_id . ': Caravel Pay returned an invalid checkout.');
             return self::error(__('Caravel Pay returned an unexpected answer. Please try again.', 'caravel-pay'));
         }
+        if (!empty($body['test']) !== !empty($checkout['test'])) {
+            // Never send a buyer to a test checkout outside test mode, or the other way round.
+            Caravel_Pay_Log::error('Order ' . $order_id . ': the checkout was not created in the requested mode (test or real).');
+            return self::error(__('Caravel Pay returned an unexpected answer. Please try again.', 'caravel-pay'));
+        }
         if (!Caravel_Pay_Fees::matches($body, $checkout)) {
             // Never send the buyer to a checkout that charges fees differently from what the store asked for.
             Caravel_Pay_Log::error('Order ' . $order_id . ': the checkout was not created with the requested "Who pays the fees" setting.');
@@ -169,7 +186,7 @@ final class Caravel_Pay_Checkout {
         if ($is_new) {
             $order->delete_meta_data(Caravel_Pay_Orders::META_STATUS);
             /* translators: %s: checkout id */
-            $order->add_order_note(implode(' ', array_filter(array(sprintf(__('Caravel Pay checkout %s created. The order updates when the payment is confirmed.', 'caravel-pay'), $checkout['id']), Caravel_Pay_Revolut::order_note($order), Caravel_Pay_Fees::order_note($checkout), Caravel_Pay_Currency::order_note($checkout)), 'strlen')));
+            $order->add_order_note(implode(' ', array_filter(array(!empty($checkout['test']) ? __('TEST — test mode, no real payment.', 'caravel-pay') : '', sprintf(__('Caravel Pay checkout %s created. The order updates when the payment is confirmed.', 'caravel-pay'), $checkout['id']), Caravel_Pay_Revolut::order_note($order), Caravel_Pay_Fees::order_note($checkout), Caravel_Pay_Currency::order_note($checkout)), 'strlen')));
         }
         $order->save();
         Caravel_Pay_Log::info('Order ' . $order_id . ': checkout ' . $checkout['id'] . ($is_new ? ' created.' : ' resumed.'));

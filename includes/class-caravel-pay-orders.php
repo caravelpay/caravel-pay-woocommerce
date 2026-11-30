@@ -189,6 +189,10 @@ final class Caravel_Pay_Orders {
         }
         $current = (string) $order->get_meta(self::META_CHECKOUT, true);
         $is_current = $current === $checkout_id;
+        // Test mode (1.2.11): a test checkout never completes an order (Caravel_Pay_Test::apply).
+        if (!empty($checkout['test'])) {
+            return Caravel_Pay_Test::apply($order, $checkout, $is_current);
+        }
         $status = $checkout['status'];
         $previous = (string) $order->get_meta(self::META_STATUS, true);
         $order_status = $order->get_status();

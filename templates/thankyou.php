@@ -32,6 +32,7 @@ $caravel_pay_copy = array(
     'review' => array(__('Payment under review', 'caravel-pay'), __('Your payment needs a manual check. The store will contact you.', 'caravel-pay'), ''),
     'expired' => array(__('Payment time ran out', 'caravel-pay'), __('This payment expired before it was completed. Place the order again to pay.', 'caravel-pay'), ''),
     'closed' => array(__('Order closed', 'caravel-pay'), __('This order is no longer awaiting payment.', 'caravel-pay'), ''),
+    'test_paid' => array(__('Test payment complete', 'caravel-pay'), __('This was a test order in Caravel Pay test mode. No money moved, and the order is on hold.', 'caravel-pay'), ''),
 );
 $caravel_pay_poll = in_array($caravel_pay_state, array('awaiting', 'confirming', 'finalising'), true);
 $caravel_pay_current = $caravel_pay_copy[$caravel_pay_state];
@@ -54,6 +55,9 @@ foreach ($caravel_pay_copy as $caravel_pay_key => $caravel_pay_item) {
     <div class="caravel-pay-state__body" aria-live="polite">
         <h2 class="caravel-pay-state__title" id="caravel-pay-state-title"><?php echo esc_html($caravel_pay_current[0]); ?></h2>
         <p class="caravel-pay-state__text"><?php echo esc_html($caravel_pay_current[1]); ?></p>
+        <?php if (Caravel_Pay_Test::is_test_order($order)) : ?>
+            <p class="caravel-pay-state__meta caravel-pay-state__test"><strong><?php esc_html_e('Test order', 'caravel-pay'); ?></strong> <?php esc_html_e('Placed in Caravel Pay test mode: no real payment.', 'caravel-pay'); ?></p>
+        <?php endif; ?>
         <p class="caravel-pay-state__actions"<?php echo '' !== $caravel_pay_current[2] && '' !== $caravel_pay_url ? '' : ' hidden'; ?>>
             <a class="button wp-element-button" href="<?php echo esc_url('' !== $caravel_pay_url ? $caravel_pay_url : '#'); ?>"><?php echo esc_html('' !== $caravel_pay_current[2] ? $caravel_pay_current[2] : __('Complete payment', 'caravel-pay')); ?></a>
         </p>

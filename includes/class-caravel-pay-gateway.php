@@ -173,6 +173,15 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
                 'description' => __('Leave empty to receive PYUSD at your payout wallet above (the same 0x address, on Ethereum). Checked like your payout wallet: no exchange or contract address.', 'caravel-pay'),
                 'custom_attributes' => array('autocomplete' => 'off', 'spellcheck' => 'false', 'pattern' => '^(0x[0-9a-fA-F]{40})?$'),
             ),
+            // 1.2.11: test checkouts in the sandbox (no real payment); only shop managers see the gateway meanwhile.
+            Caravel_Pay_Test::FIELD => array(
+                'title' => __('Test mode', 'caravel-pay'),
+                'type' => 'checkbox',
+                'label' => __('Create test checkouts (no real payment)', 'caravel-pay'),
+                'default' => 'no',
+                'description' => __('Test checkouts show a test panel instead of payment options: pick pay in full, pay part, pay after expiry or let it expire, and your store gets the same signed webhooks, marked as test. Nothing is charged and no money moves.', 'caravel-pay')
+                    . ' ' . __('While this is on, only logged-in shop managers see Caravel Pay at checkout, and test orders are put on hold with a "TEST — not paid" note instead of being completed. Turn it off before taking real orders.', 'caravel-pay'),
+            ),
             'fx_buffer' => array(
                 'title' => __('Exchange-rate buffer (%)', 'caravel-pay'),
                 'type' => 'text',
@@ -489,7 +498,11 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
         if (null === Caravel_Pay_API::address($this->get_option('payout_address', ''))) {
             return false;
         }
-        if (!Caravel_Pay_Connection::checkout_ready()) {
+        // Test mode (1.2.11): only shop managers see it; a merchant waiting for approval (or paused) can still test.
+        if (!Caravel_Pay_Test::allows_checkout()) {
+            return false;
+        }
+        if (!Caravel_Pay_Connection::checkout_ready() && !Caravel_Pay_Test::connection_ready()) {
             return false;
         }
         return parent::is_available();
@@ -568,6 +581,9 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
      */
     private function render_notices() {
         $warnings = array();
+        if (Caravel_Pay_Test::enabled()) {
+            $warnings[] = __('Test mode is on: checkouts are test checkouts with no real payment, and only shop managers see Caravel Pay at checkout.', 'caravel-pay');
+        }
         $store_currency = Caravel_Pay_Currency::store();
         if (!Caravel_Pay_Currency::supported($store_currency)) {
             /* translators: 1: currency code, 2: list of currency codes */

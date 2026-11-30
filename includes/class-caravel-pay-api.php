@@ -290,6 +290,10 @@ final class Caravel_Pay_API {
                 $checkout['buyer_total_estimate'] = $value['buyer_total_estimate'];
             }
         }
+        // Test mode (1.2.11): a test checkout says so; a real one never carries the field.
+        if (isset($value['test']) && true === $value['test']) {
+            $checkout['test'] = true;
+        }
         $payout = self::payout(isset($value['payout']) ? $value['payout'] : null);
         if (null !== $payout) {
             $checkout['payout'] = $payout;

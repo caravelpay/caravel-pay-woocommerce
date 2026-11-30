@@ -230,6 +230,9 @@ final class Caravel_Pay_REST {
             return 'closed';
         }
         if ('on-hold' === $status) {
+            if (Caravel_Pay_Test::is_test_order($order) && 'paid' === $last) {
+                return 'test_paid';
+            }
             return 'underpaid' === $last ? 'underpaid' : 'review';
         }
         $checkout_id = (string) $order->get_meta(Caravel_Pay_Orders::META_CHECKOUT, true);
