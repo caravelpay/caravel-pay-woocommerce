@@ -25,6 +25,9 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
         $this->id = Caravel_Pay_Orders::GATEWAY_ID;
         $this->method_title = __('Caravel Pay', 'caravel-pay');
         $this->method_description = __('Card, Apple Pay and Google Pay. Each payment is sent to your own Polygon wallet, minus the 2% Caravel fee.', 'caravel-pay');
+        if (!self::setup_done()) { // also in REST: WooCommerce's Payments page reads it from there
+            $this->method_description = __('Setup needed: paste your payout wallet.', 'caravel-pay') . ' ' . $this->method_description;
+        }
         $this->has_fields = false;
         $this->supports = array('products');
         $this->init_form_fields();
@@ -104,9 +107,8 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
                 'type' => 'text',
                 'default' => '',
                 'placeholder' => '0x…',
-                'description' => __('Your Polygon address, starting with 0x. Every payout is sent here. Check it twice: payouts are on-chain transfers and can\'t be reversed. If you use an exchange deposit address, make sure that exchange accepts USDC on the Polygon network.', 'caravel-pay')
-                    . ' ' . __('Saving a different wallet reconnects your store: payouts for new orders go to the new wallet, and orders already started keep the previous one.', 'caravel-pay')
-                    . ' ' . __('Saving connects your store to Caravel Pay and sends your site address, this wallet and your site\'s admin email address (for operational notices only).', 'caravel-pay'),
+                'description' => __('Your Polygon address, starting with 0x. Use a wallet you control, not an exchange deposit address or a contract. Check it twice: payouts can\'t be reversed. Saving a different wallet reconnects your store; orders already started keep the previous one.', 'caravel-pay')
+                    . '<br>' . __('Saving connects your store to Caravel Pay and sends your site address, this wallet and your site\'s admin email address (for operational notices only).', 'caravel-pay'),
                 'custom_attributes' => array('autocomplete' => 'off', 'spellcheck' => 'false', 'pattern' => '^0x[0-9a-fA-F]{40}$'),
             ),
             'title' => array(
@@ -151,7 +153,7 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
                 'type' => 'checkbox',
                 'label' => __('Allow Ethereum payouts', 'caravel-pay'),
                 'default' => 'yes',
-                'description' => __('Some card providers pay in ETH or USDT on Ethereum instead of USDC on Polygon. With this on, those payments are paid out on Ethereum to the same wallet address, in the coin that arrived. Use a normal wallet or a big exchange that supports Ethereum. Untick to accept Polygon only.', 'caravel-pay'),
+                'description' => __('Some card providers pay in ETH or USDT on Ethereum instead of USDC on Polygon. With this on, those payments are paid out on Ethereum to the same wallet address, in the coin that arrived. Use a wallet you control, not an exchange deposit address or a contract. Untick to accept Polygon only.', 'caravel-pay'),
             ),
             // Track AP: PayPal and Venmo buyers in the US pay in PYUSD on Ethereum. Off by default; the merchant opts in.
             'pyusd_ethereum' => array(
@@ -161,7 +163,7 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
                 'default' => 'no',
                 'description' => '<strong>' . __('Read this before you turn it on:', 'caravel-pay') . '</strong> '
                     . __('For orders paid with PayPal or Venmo you are paid in PYUSD (PayPal USD) on the Ethereum network, not in USDC on Polygon, minus the 2% Caravel fee. Caravel never swaps or bridges it.', 'caravel-pay')
-                    . ' ' . __('Use an Ethereum address you control that accepts ERC-20 tokens. An exchange deposit address may not credit PYUSD, and a payout sent there may be lost.', 'caravel-pay')
+                    . ' ' . __('Use a wallet you control, not an exchange deposit address or a contract. It must accept ERC-20 tokens on Ethereum.', 'caravel-pay')
                     . ' ' . __('Orders from 25 US dollars. New orders only: orders already started keep their settings.', 'caravel-pay')
                     . ' ' . __('If it cannot be turned on for your store, saving tells you and leaves it off.', 'caravel-pay'),
             ),
@@ -321,7 +323,11 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
      */
     public function process_admin_options() {
         $force = isset($_POST['save']) && 'caravel_pay_reconnect' === sanitize_text_field(wp_unslash($_POST['save'])); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verified the settings nonce.
+        $was_test = Caravel_Pay_Test::enabled();
         $saved = parent::process_admin_options();
+        if ($was_test && !Caravel_Pay_Test::enabled()) {
+            self::admin_message(Caravel_Pay_Test::live_message());
+        }
         $wallet = (string) $this->get_option('payout_address', '');
         if ('' === $wallet) {
             if ($force || Caravel_Pay_Connection::is_connected()) {
@@ -487,6 +493,36 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
     }
 
     /**
+     * 1.2.12: setup is done once a payout wallet is saved and connected.
+     *
+     * @return bool
+     */
+    public static function setup_done() {
+        $settings = get_option('woocommerce_' . Caravel_Pay_Orders::GATEWAY_ID . '_settings', array());
+        $wallet = is_array($settings) && isset($settings['payout_address']) ? (string) $settings['payout_address'] : '';
+        return null !== Caravel_Pay_API::address($wallet) && Caravel_Pay_Connection::is_connected();
+    }
+
+    /**
+     * 1.2.12: WooCommerce › Payments shows that setup is unfinished (and its Enable toggle opens these settings)
+     * until the store is connected, instead of a green "Active" that buyers would never see.
+     *
+     * @return bool
+     */
+    public function needs_setup() {
+        return !self::setup_done();
+    }
+
+    /**
+     * Read by WooCommerce's Payments settings page.
+     *
+     * @return bool
+     */
+    public function is_account_connected() {
+        return self::setup_done();
+    }
+
+    /**
      * Hidden unless enabled, priced in a supported currency, connected and active.
      *
      * @return bool
@@ -559,6 +595,9 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
                     <span class="caravel-pay-status__detail"><?php echo esc_html($view['detail']); ?></span>
                 <?php endif; ?>
             </p>
+            <?php if (!empty($view['tokens'])) : ?>
+                <p class="caravel-pay-status__tokens"><?php echo esc_html($view['tokens']); ?></p>
+            <?php endif; ?>
             <?php if ('' !== $view['hint']) : ?>
                 <p class="caravel-pay-status__hint"><?php echo esc_html($view['hint']); ?></p>
             <?php endif; ?>

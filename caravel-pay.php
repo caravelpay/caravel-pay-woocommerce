@@ -3,7 +3,7 @@
  * Plugin Name:          Caravel Pay – Card Payments with USDC Payouts for WooCommerce
  * Plugin URI:           https://caravelpay.app/docs/woocommerce
  * Description:          Accept card, Apple Pay and Google Pay in WooCommerce and receive USDC on Polygon in your own wallet, minus the 2% Caravel fee.
- * Version:              1.2.11
+ * Version:              1.2.12
  * Requires at least:    6.6
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CARAVEL_PAY_VERSION', '1.2.11');
+define('CARAVEL_PAY_VERSION', '1.2.12');
 define('CARAVEL_PAY_FILE', __FILE__);
 define('CARAVEL_PAY_DIR', plugin_dir_path(__FILE__));
 
@@ -133,6 +133,9 @@ function caravel_pay_shows_logos() {
 add_action('admin_post_caravel_pay_import_paygate', array('Caravel_Pay_Import', 'handle'));
 // Test mode (1.2.11): a dashboard notice while it is on, and a line on each test order.
 add_action('admin_notices', array('Caravel_Pay_Test', 'admin_notice'));
+add_action('admin_notices', array('Caravel_Pay_Test', 'setup_notice'));
+add_filter('woocommerce_admin_order_buyer_name', array('Caravel_Pay_Test', 'list_buyer_name'), 10, 2);
+add_filter('woocommerce_get_order_status_labels', array('Caravel_Pay_Test', 'list_status_tip'), 10, 2);
 add_action('woocommerce_admin_order_data_after_order_details', array('Caravel_Pay_Test', 'order_notice'));
 add_action('admin_enqueue_scripts', function () {
     $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.

@@ -154,6 +154,68 @@ final class Caravel_Pay_Test {
     }
 
     /**
+     * 1.2.12: shown once, when Test mode is switched off: what changes for buyers and what a first real payment involves.
+     *
+     * @return string
+     */
+    public static function live_message() {
+        $message = __('Caravel Pay is live.', 'caravel-pay')
+            . ' ' . __('Buyers pick a card provider at checkout: some ask for ID the first time, and orders under about $20–30 get fewer card options.', 'caravel-pay')
+            . ' ' . __('A paid order moves to Processing on its own, and the payout goes to your wallet once the payment confirms.', 'caravel-pay');
+        $count = self::open_test_orders();
+        if ($count > 0) {
+            /* translators: %d: number of test orders */
+            $message .= ' ' . sprintf(_n('Your %d test order stays on hold; you can trash it.', 'Your %d test orders stay on hold; you can trash them.', $count, 'caravel-pay'), $count);
+        }
+        return $message;
+    }
+
+    /**
+     * Test orders still on hold or pending.
+     *
+     * @return int
+     */
+    private static function open_test_orders() {
+        if (!function_exists('wc_get_orders')) {
+            return 0;
+        }
+        $ids = wc_get_orders(array('limit' => 200, 'return' => 'ids', 'status' => array('on-hold', 'pending'),
+            'meta_query' => array(array('key' => self::META, 'value' => 'yes')))); // phpcs:ignore WordPress.DB.SlowDBQuery -- once, on the save that turns test mode off.
+        return is_array($ids) ? count($ids) : 0;
+    }
+
+    /**
+     * 1.2.12: "TEST" before the buyer's name in the order list (both order list tables use this filter).
+     *
+     * @param string   $buyer Buyer name.
+     * @param WC_Order $order Order.
+     * @return string
+     */
+    public static function list_buyer_name($buyer, $order) {
+        if (!self::is_test_order($order)) {
+            return $buyer;
+        }
+        /* translators: %s: buyer name */
+        return '' === trim((string) $buyer) ? __('TEST', 'caravel-pay') : sprintf(__('TEST · %s', 'caravel-pay'), $buyer);
+    }
+
+    /**
+     * 1.2.12: the status tooltip of a test order in the order list.
+     *
+     * @param array    $labels Status tooltips.
+     * @param WC_Order $order  Order.
+     * @return array
+     */
+    public static function list_status_tip($labels, $order) {
+        if (is_array($labels) && self::is_test_order($order)) {
+            foreach (array('on-hold', 'pending', 'cancelled') as $status) {
+                $labels[$status] = __('TEST order from Caravel Pay test mode: no money moved. Don\'t ship it.', 'caravel-pay');
+            }
+        }
+        return $labels;
+    }
+
+    /**
      * Dashboard notice while test mode is on (shop managers only).
      */
     public static function admin_notice() {
@@ -164,6 +226,26 @@ final class Caravel_Pay_Test {
         echo '<div class="notice notice-warning caravel-pay-test-notice"><p><strong>' . esc_html__('Caravel Pay is in test mode.', 'caravel-pay') . '</strong> '
             . esc_html__('Only shop managers see it at checkout, and its orders are test orders that are never paid. Turn test mode off before taking real orders.', 'caravel-pay')
             . ' <a href="' . esc_url($url) . '">' . esc_html__('Caravel Pay settings', 'caravel-pay') . '</a></p></div>';
+    }
+
+    /**
+     * 1.2.12: one line while the payout wallet isn't connected yet (Dashboard, Plugins and WooCommerce screens; not on
+     * the Caravel Pay settings page, which says it itself). Gone by itself once the store is connected.
+     */
+    public static function setup_notice() {
+        if (!current_user_can('manage_woocommerce') || !class_exists('Caravel_Pay_Gateway') || Caravel_Pay_Gateway::setup_done()) {
+            return;
+        }
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        $id = $screen ? (string) $screen->id : '';
+        $section = isset($_GET['section']) ? sanitize_key(wp_unslash($_GET['section'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+        if (Caravel_Pay_Orders::GATEWAY_ID === $section || !in_array($id, array('dashboard', 'plugins', 'woocommerce_page_wc-settings', 'woocommerce_page_wc-orders', 'edit-shop_order', 'woocommerce_page_wc-admin'), true)) {
+            return;
+        }
+        $url = admin_url('admin.php?page=wc-settings&tab=checkout&section=' . Caravel_Pay_Orders::GATEWAY_ID);
+        echo '<div class="notice notice-info caravel-pay-setup-notice"><p><strong>' . esc_html__('Caravel Pay:', 'caravel-pay') . '</strong> '
+            . esc_html__('paste your payout wallet to start.', 'caravel-pay')
+            . ' <a href="' . esc_url($url) . '">' . esc_html__('Settings', 'caravel-pay') . ' &rarr;</a></p></div>';
     }
 
     /**

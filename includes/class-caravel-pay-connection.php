@@ -372,7 +372,7 @@ final class Caravel_Pay_Connection {
         $error = is_array($error) && !empty($error['code']) ? $error : null;
         if (!self::is_connected()) {
             if (null === $error) {
-                return array('state' => 'not_connected', 'label' => __('Not connected', 'caravel-pay'), 'detail' => __('Enter your payout wallet and save to connect.', 'caravel-pay'), 'hint' => '');
+                return array('state' => 'not_connected', 'label' => __('Setup needed', 'caravel-pay'), 'detail' => __('Paste your payout wallet and save to connect. Until then Caravel Pay isn\'t shown at checkout.', 'caravel-pay'), 'hint' => '');
             }
             return array('state' => 'not_connected', 'label' => __('Not connected', 'caravel-pay'), 'detail' => self::error_detail($error), 'hint' => self::hint($error['code'], isset($error['param']) ? $error['param'] : ''));
         }
@@ -407,7 +407,8 @@ final class Caravel_Pay_Connection {
         } elseif (!empty($state['error']['code'])) {
             $hint = __('The status could not be refreshed just now; this is the last known status.', 'caravel-pay');
         }
-        return array('state' => 'connected', 'label' => __('Connected', 'caravel-pay'), 'detail' => $detail, 'hint' => $hint);
+        return array('state' => 'connected', 'label' => __('Connected', 'caravel-pay'), 'detail' => $detail, 'hint' => $hint,
+            'tokens' => __('Most payouts arrive as USDC on Polygon. Some routes pay out POL (for example Revolut in Europe), and ETH or USDT on Ethereum if you allow Ethereum payouts.', 'caravel-pay'));
     }
 
     /**
@@ -447,7 +448,7 @@ final class Caravel_Pay_Connection {
                 return __('This payout wallet can\'t be connected right now. Use another wallet, or email hello@caravelpay.app with your store URL.', 'caravel-pay');
             default:
                 if ('payout_address' === $param || 'invalid_payout_address' === $code) {
-                    return __('Check the payout wallet: it must be a Polygon address you control (not a token contract), then save again.', 'caravel-pay');
+                    return __('Check the payout wallet: use a wallet you control, not an exchange deposit address or a contract. Then save again.', 'caravel-pay');
                 }
                 return __('Check the payout wallet, then click Reconnect. If it keeps failing, email hello@caravelpay.app with your store URL.', 'caravel-pay');
         }

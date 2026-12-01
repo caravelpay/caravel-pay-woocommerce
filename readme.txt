@@ -4,7 +4,7 @@ Tags: payment gateway, credit card, usdc, crypto, high risk
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.11
+Stable tag: 1.2.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,13 +118,13 @@ Yes: US dollars, euros, pounds and 24 more (list in the guide). Your prices and 
 
 == Changelog ==
 
-= 1.2.11 =
-* New: Test mode (sandbox, no real payment).
+= 1.2.12 =
+* Clearer setup: shows 'Action needed' until a payout wallet is connected, a go-live message when test mode is switched off, and test orders marked TEST.
 
-= 1.0.0 to 1.2.10 =
-* First release; "Who pays the fees"; 26 more currencies, exchange-rate buffer; PayPal and Venmo for US buyers; the "Revolut" choice; checkout logos; Etherscan links for USDT and ETH; filter caravel_pay_cancel_expired_order; Ethereum payouts; double-payment notes.
+= 1.0.0 to 1.2.11 =
+* Test mode; first release; "Who pays the fees"; 26 more currencies; PayPal and Venmo for US buyers; the "Revolut" choice; checkout logos; Ethereum payouts; smaller fixes.
 
 == Upgrade Notice ==
 
-= 1.2.11 =
-Adds Test mode (off by default).
+= 1.2.12 =
+Clearer setup and go-live notes.

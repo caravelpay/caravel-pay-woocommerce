@@ -328,7 +328,7 @@ final class Caravel_Pay_Ethereum_Payouts {
                 return __('Ethereum payouts are off for new orders.', 'caravel-pay');
             case 'refused':
                 /* translators: %s: Caravel Pay's reason */
-                return sprintf(__('Caravel Pay did not turn Ethereum payouts on: %s. Payouts stay in USDC on Polygon. Use a normal wallet or a big exchange that supports Ethereum, then tick "Allow Ethereum payouts" again and save.', 'caravel-pay'), $reason);
+                return sprintf(__('Caravel Pay did not turn Ethereum payouts on: %s. Payouts stay on Polygon. Use a wallet you control (not an exchange deposit address or a contract), then tick "Allow Ethereum payouts" again and save.', 'caravel-pay'), $reason);
             case 'gave_up':
                 /* translators: %s: error */
                 return sprintf(__('The "Allow Ethereum payouts" setting could not be sent to Caravel Pay: %s. Save the Caravel Pay settings to try again.', 'caravel-pay'), $reason);

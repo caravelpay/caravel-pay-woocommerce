@@ -147,6 +147,15 @@ class Caravel_Pay_Revolut_Gateway extends WC_Payment_Gateway {
      *
      * @return bool
      */
+    /**
+     * 1.2.12: setup is unfinished while Caravel Pay itself isn't connected (this choice can't work without it).
+     *
+     * @return bool
+     */
+    public function needs_setup() {
+        return !Caravel_Pay_Gateway::setup_done();
+    }
+
     public function is_available() {
         if ('yes' !== $this->enabled || !Caravel_Pay_Currency::supported(Caravel_Pay_Currency::store())) {
             return false;
