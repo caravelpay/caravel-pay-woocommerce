@@ -4,7 +4,7 @@ Tags: payment gateway, credit card, usdc, crypto, high risk
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.13
+Stable tag: 1.2.14
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,7 +59,7 @@ No other data is sent, and no code is loaded from outside the plugin.
 
 == Installation ==
 
-1. Install and activate the plugin (Plugins › Add New Plugin, search for "Caravel Pay"). WooCommerce must be active.
+1. Install and activate the plugin. WooCommerce must be active.
 2. Go to WooCommerce › Settings › Payments › Caravel Pay, turn on Enable, paste your Polygon payout wallet and save. The status line shows Connected.
 3. Optional: place a test order with Test mode on (no real payment).
 
@@ -83,11 +83,11 @@ Yes. Turn on Enable under WooCommerce › Settings › Payments › Caravel Pay:
 
 = Is there a sandbox? =
 
-Yes: tick Test mode. Only logged-in shop managers then see Caravel Pay; on the payment page you pick the outcome (paid, underpaid, late, expired) and get the real signed webhooks, marked as test. Test orders go On hold with a "TEST — not paid" note.
+Yes: tick Test mode. Only logged-in shop managers then see Caravel Pay; on the payment page you pick the outcome (paid, underpaid, late, expired) and get signed test webhooks. Test orders go On hold with a "TEST — not paid" note.
 
 = Can a payout be reversed? =
 
-No. A payout is an on-chain transfer to your wallet, and nobody can pull it back, so check your wallet address twice. Refunds are yours to send, from your wallet or another way you agree with your buyer.
+No. A payout is an on-chain transfer to your wallet that nobody can pull back, so check the address twice. Refunds are yours to send, from your wallet or another way you agree with your buyer.
 
 = Caravel Pay doesn't show at checkout =
 
@@ -118,6 +118,9 @@ Yes: US dollars, euros, pounds and 24 more (list in the guide). Your prices and 
 
 == Changelog ==
 
+= 1.2.14 =
+* Fix: webhooks find the order on stores with legacy (posts) order storage.
+
 = 1.2.13 =
 * Underpaid orders are Failed. From $0.50 ($5 on Ethereum), what arrived is paid out minus the 2% fee and noted on the order.
 
@@ -125,9 +128,9 @@ Yes: US dollars, euros, pounds and 24 more (list in the guide). Your prices and 
 * Clearer setup, a go-live message, and test orders marked TEST.
 
 = 1.0.0 to 1.2.11 =
-* Test mode, fees, more currencies, PayPal, Venmo, Revolut, Ethereum payouts and smaller fixes.
+* Test mode, fees, currencies, PayPal, Venmo, Revolut, Ethereum payouts, fixes.
 
 == Upgrade Notice ==
 
-= 1.2.13 =
-Underpaid orders are now Failed; what arrived is paid out.
+= 1.2.14 =
+Fixes orders left on Pending payment on stores with legacy order storage.

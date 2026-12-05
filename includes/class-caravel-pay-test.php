@@ -176,11 +176,7 @@ final class Caravel_Pay_Test {
      * @return int
      */
     private static function open_test_orders() {
-        if (!function_exists('wc_get_orders')) {
-            return 0;
-        }
-        $ids = wc_get_orders(array('limit' => 200, 'return' => 'ids', 'status' => array('on-hold', 'pending'),
-            'meta_query' => array(array('key' => self::META, 'value' => 'yes')))); // phpcs:ignore WordPress.DB.SlowDBQuery -- once, on the save that turns test mode off.
+        $ids = Caravel_Pay_Orders::order_ids_with_meta(self::META, 'yes', array('on-hold', 'pending'), 200);
         return is_array($ids) ? count($ids) : 0;
     }
 

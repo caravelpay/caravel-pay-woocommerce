@@ -98,23 +98,78 @@ final class Caravel_Pay_Orders {
     }
 
     /**
-     * The order a checkout id belongs to (any attempt), or 0.
+     * The order a checkout id belongs to (any attempt), or 0. Exactly one order must carry it.
      *
      * @param string $checkout_id Checkout id.
      * @return int
      */
     public static function find_order_id($checkout_id) {
-        if (!is_string($checkout_id) || !preg_match(Caravel_Pay_API::CHECKOUT_ID, $checkout_id) || !function_exists('wc_get_orders')) {
+        if (!is_string($checkout_id) || !preg_match(Caravel_Pay_API::CHECKOUT_ID, $checkout_id) || !function_exists('wc_get_order_statuses')) {
             return 0;
         }
-        $ids = wc_get_orders(array(
-            'limit' => 2,
-            'return' => 'ids',
-            'type' => 'shop_order',
-            'status' => array_keys(wc_get_order_statuses()),
-            'meta_query' => array(array('key' => self::META_CHECKOUT_REF, 'value' => $checkout_id, 'compare' => '=')), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- lookup by checkout id.
-        ));
-        return is_array($ids) && 1 === count($ids) ? (int) $ids[0] : 0;
+        $ids = self::order_ids_with_meta(self::META_CHECKOUT_REF, $checkout_id, array_keys(wc_get_order_statuses()), 2);
+        return 1 === count($ids) ? (int) $ids[0] : 0;
+    }
+
+    /**
+     * Whether orders live in the HPOS tables (the authoritative store; with "compatibility mode" the posts copy is only
+     * a mirror). False on stores with legacy (posts) order storage and when WooCommerce is too old to know HPOS.
+     *
+     * @return bool
+     */
+    public static function uses_hpos() {
+        return class_exists('Automattic\\WooCommerce\\Utilities\\OrderUtil') && \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled();
+    }
+
+    /**
+     * Ids of the orders (at most $limit) that have this exact meta value.
+     *
+     * 1.2.14: wc_get_orders() honours meta_query only on HPOS. The legacy posts data store silently drops it
+     * (WC_Data_Store_WP::get_wp_query_args skips the key), so there the query returned the newest orders and the lookup
+     * never matched. Legacy storage is therefore queried as posts.
+     *
+     * @param string   $key      Meta key.
+     * @param string   $value    Meta value.
+     * @param string[] $statuses Order statuses.
+     * @param int      $limit    Most ids to return.
+     * @return int[]
+     */
+    public static function order_ids_with_meta($key, $value, array $statuses, $limit) {
+        if (self::uses_hpos()) {
+            if (!function_exists('wc_get_orders')) {
+                return array();
+            }
+            $ids = wc_get_orders(array(
+                'limit' => $limit,
+                'return' => 'ids',
+                'type' => 'shop_order',
+                'status' => $statuses,
+                'meta_query' => array(array('key' => $key, 'value' => $value, 'compare' => '=')), // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- lookup by checkout id.
+            ));
+        } else {
+            if (!function_exists('get_posts')) {
+                return array();
+            }
+            $post_statuses = array();
+            foreach ($statuses as $status) {
+                $post_statuses[] = 0 === strpos($status, 'wc-') ? $status : 'wc-' . $status;
+            }
+            // phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+            $ids = get_posts(array(
+                'post_type' => 'shop_order',
+                'post_status' => $post_statuses,
+                'meta_key' => $key,
+                'meta_value' => $value,
+                'fields' => 'ids',
+                'posts_per_page' => $limit,
+                'orderby' => 'ID',
+                'order' => 'ASC',
+                'no_found_rows' => true,
+                'suppress_filters' => true,
+            ));
+            // phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+        }
+        return is_array($ids) ? array_map('intval', $ids) : array();
     }
 
     /**
