@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
  * |----------------------------|---------------------------------------------------------------|
  * | awaiting_payment, confirming | Pending payment (unchanged)                                 |
  * | paid                       | payment_complete(tx_hash): Processing, or Completed for virtual + downloadable; note with the payout |
- * | underpaid                  | On hold, note with paid_amount                                |
+ * | underpaid                  | Failed. A note says how much arrived. When the payout is confirmed, a second note names the wallet transfer. Never paid. |
  * | review                     | On hold, note                                                 |
  * | expired                    | Cancelled (a later paid still completes the order)            |
  *
@@ -218,18 +218,38 @@ final class Caravel_Pay_Orders {
                 $paid = isset($checkout['paid_amount']) ? $checkout['paid_amount'] : '';
                 $paid_before = (string) $order->get_meta(self::META_PAID_AMOUNT, true);
                 $order->update_meta_data(self::META_PAID_AMOUNT, $paid);
-                if ($changed || $paid !== $paid_before || 'on-hold' !== $order_status) {
-                    // paid_amount is in US dollars and counts up to what the buyer was charged: the fee-inclusive total
-                    // when the buyer pays a fee, else the order total in US dollars (converted for another currency,
-                    // whose own total is shown beside it).
-                    $target = isset($checkout['buyer_total_estimate']) ? $checkout['buyer_total_estimate'] : (Caravel_Pay_Currency::USD === $asked ? $expected : (isset($checkout['usd_amount']) ? $checkout['usd_amount'] : '?'));
-                    if (Caravel_Pay_Currency::USD !== $asked) {
-                        $target .= ' (' . $expected . ' ' . $asked . ')';
-                    }
-                    /* translators: 1: US dollars received, 2: US dollars to pay (for another currency followed by the order total in it), 3: checkout id */
-                    $note = sprintf(__('Caravel Pay: underpaid. $%1$s of $%2$s arrived (checkout %3$s). Hold the order and contact the buyer: accept it, ask for the difference, or refund from your wallet.', 'caravel-pay'), '' !== $paid ? $paid : '0.00', $target, $checkout_id);
-                    self::hold($order, $note, $order_status);
+                // paid_amount is in US dollars and counts up to what the buyer was charged: the fee-inclusive total
+                // when the buyer pays a fee, else the order total in US dollars (converted for another currency,
+                // whose own total is shown beside it).
+                $target = isset($checkout['buyer_total_estimate']) ? $checkout['buyer_total_estimate'] : (Caravel_Pay_Currency::USD === $asked ? $expected : (isset($checkout['usd_amount']) ? $checkout['usd_amount'] : '?'));
+                if (Caravel_Pay_Currency::USD !== $asked) {
+                    $target .= ' (' . $expected . ' ' . $asked . ')';
                 }
+                $payout = isset($checkout['payout']) && is_array($checkout['payout']) ? $checkout['payout'] : null;
+                $tx = is_array($payout) && isset($payout['tx_hash']) ? (string) $payout['tx_hash'] : '';
+                $known = $order->get_meta(self::META_PAYOUT, true);
+                $known_tx = is_array($known) && isset($known['tx_hash']) ? (string) $known['tx_hash'] : '';
+                $amount = '' !== $paid ? $paid : '0.00';
+                if ('' !== $tx && isset($payout['amount'], $payout['asset'])) {
+                    // The same transfer again (checkout.underpaid, then checkout.shortfall, then a retry) adds nothing.
+                    if ($tx === $known_tx) {
+                        break;
+                    }
+                    /* translators: 1: US dollars received, 2: US dollars to pay (for another currency followed by the order total in it), 3: checkout id, 4: payout amount, 5: payout asset, 6: transaction hash */
+                    $note = sprintf(__('Caravel Pay: underpaid. $%1$s of $%2$s arrived (checkout %3$s). %4$s %5$s was paid to your wallet (tx %6$s). Ask the buyer for the difference, or refund them from your own wallet.', 'caravel-pay'), $amount, $target, $checkout_id, $payout['amount'], $payout['asset'], $tx);
+                    $order->update_meta_data(self::META_PAYOUT, $payout);
+                    $tx_url = Caravel_Pay_API::explorer_url($tx, $payout['asset']);
+                    if ('' !== $tx_url) {
+                        $order->update_meta_data(self::META_TX_URL, $tx_url);
+                    }
+                } elseif ($changed || $paid !== $paid_before || 'failed' !== $order_status) {
+                    /* translators: 1: US dollars received, 2: US dollars to pay (for another currency followed by the order total in it), 3: checkout id */
+                    $note = sprintf(__('Caravel Pay: underpaid. $%1$s of $%2$s arrived (checkout %3$s). The order is marked failed. If $0.50 or more arrived ($5 on Ethereum), it is paid to your wallet minus the 2%% fee; smaller amounts are not paid out. Ask the buyer for the difference, or refund them from your own wallet.', 'caravel-pay'), $amount, $target, $checkout_id);
+                } else {
+                    break;
+                }
+                // Below the acceptance line the order is Failed, never paid. A later top-up that meets the line still completes (Failed is completable).
+                self::fail($order, $note, $order_status);
                 break;
             case 'review':
                 if ($changed || 'on-hold' !== $order_status) {
@@ -412,6 +432,21 @@ final class Caravel_Pay_Orders {
             $order->add_order_note($note);
         } else {
             $order->update_status('on-hold', $note);
+        }
+    }
+
+    /**
+     * Underpaid below the acceptance line: Failed, with a note. Already Failed: the note only.
+     *
+     * @param WC_Order $order        Order.
+     * @param string   $note         Note.
+     * @param string   $order_status Current status.
+     */
+    private static function fail($order, $note, $order_status) {
+        if ('failed' === $order_status) {
+            $order->add_order_note($note);
+        } else {
+            $order->update_status('failed', $note);
         }
     }
 

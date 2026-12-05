@@ -15,7 +15,7 @@ if (!defined('ABSPATH')) {
  */
 final class Caravel_Pay_REST {
     const NAMESPACE_V1 = 'caravel-pay/v1';
-    const EVENT_TYPES = array('checkout.paid', 'checkout.underpaid', 'checkout.expired', 'checkout.review');
+    const EVENT_TYPES = array('checkout.paid', 'checkout.underpaid', 'checkout.expired', 'checkout.review', 'checkout.shortfall');
     const MAX_BODY = 262144;
     const WINDOW = 300;
     /** Caravel Pay counts a webhook as delivered on a 2xx within 10 seconds; the re-fetch must leave room for that. */
@@ -225,6 +225,11 @@ final class Caravel_Pay_REST {
         $last = (string) $order->get_meta(Caravel_Pay_Orders::META_STATUS, true);
         if ('cancelled' === $status) {
             return 'expired' === $last ? 'expired' : 'closed';
+        }
+        // 1.2.13: an underpaid order is Failed, and the buyer still sees "underpaid" (they can top up, or the store asks for the difference).
+        // A refunded order, and any other Failed order, stays closed.
+        if ('failed' === $status && 'underpaid' === $last) {
+            return 'underpaid';
         }
         if (in_array($status, array('refunded', 'failed'), true)) {
             return 'closed';

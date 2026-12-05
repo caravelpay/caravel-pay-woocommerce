@@ -4,7 +4,7 @@ Tags: payment gateway, credit card, usdc, crypto, high risk
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.12
+Stable tag: 1.2.13
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ Caravel Pay adds a hosted checkout to WooCommerce. Buyers pay by card, Apple Pay
 
 * **Paste your payout wallet and save.** That connects your store; there is nothing else to copy.
 * **Classic checkout and Checkout block**, and High-Performance Order Storage (HPOS).
-* **Orders update themselves** from signed webhooks: Processing (or Completed for virtual and downloadable orders) when paid, On hold when underpaid or under review, Cancelled when the checkout expires.
+* **Orders update themselves** from signed webhooks: Processing (or Completed for virtual and downloadable orders) when paid, Failed when underpaid, On hold when under review, Cancelled when the checkout expires.
 * **A note on every paid order** shows the payout amount, the token and a link to the transaction.
 * **PayPal and Venmo for US buyers** (optional, orders from $25), paid out in PYUSD on Ethereum, never swapped. Buyers can also send from Cash App (US, not New York) or the Revolut app (UK, Norway).
 * **A separate "Revolut" choice** (optional): the payment page opens on Revolut only.
@@ -118,13 +118,16 @@ Yes: US dollars, euros, pounds and 24 more (list in the guide). Your prices and 
 
 == Changelog ==
 
+= 1.2.13 =
+* Underpaid orders are Failed. From $0.50 ($5 on Ethereum), what arrived is paid out minus the 2% fee and noted on the order.
+
 = 1.2.12 =
-* Clearer setup: shows 'Action needed' until a payout wallet is connected, a go-live message when test mode is switched off, and test orders marked TEST.
+* Clearer setup, a go-live message, and test orders marked TEST.
 
 = 1.0.0 to 1.2.11 =
-* Test mode; first release; "Who pays the fees"; 26 more currencies; PayPal and Venmo for US buyers; the "Revolut" choice; checkout logos; Ethereum payouts; smaller fixes.
+* Test mode, fees, more currencies, PayPal, Venmo, Revolut, Ethereum payouts and smaller fixes.
 
 == Upgrade Notice ==
 
-= 1.2.12 =
-Clearer setup and go-live notes.
+= 1.2.13 =
+Underpaid orders are now Failed; what arrived is paid out.
