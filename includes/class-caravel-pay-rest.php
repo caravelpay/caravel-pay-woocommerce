@@ -16,6 +16,12 @@ if (!defined('ABSPATH')) {
 final class Caravel_Pay_REST {
     const NAMESPACE_V1 = 'caravel-pay/v1';
     const EVENT_TYPES = array('checkout.paid', 'checkout.underpaid', 'checkout.expired', 'checkout.review', 'checkout.shortfall');
+    /**
+     * 1.2.15: Caravel Pay proves a store's web address with small test webhooks of this type, some signed wrongly on
+     * purpose. They get exactly the answer any webhook gets (200 when correctly signed, the usual error otherwise),
+     * but write no log line and change nothing.
+     */
+    const SITE_CHECK = 'caravel.site_check';
     const MAX_BODY = 262144;
     const WINDOW = 300;
     /** Caravel Pay counts a webhook as delivered on a 2xx within 10 seconds; the re-fetch must leave room for that. */
@@ -111,6 +117,7 @@ final class Caravel_Pay_REST {
      */
     public static function webhook($request) {
         $body = $request->get_body();
+        $quiet = self::is_site_check($body);
         $merchant = (string) $request->get_header('caravel_merchant');
         $reason = self::authenticate(
             $body,
@@ -119,11 +126,15 @@ final class Caravel_Pay_REST {
             $merchant
         );
         if ('not_connected' === $reason) {
-            Caravel_Pay_Log::warning('Webhook received while the store is not connected; answered 503 so it is retried.');
+            if (!$quiet) {
+                Caravel_Pay_Log::warning('Webhook received while the store is not connected; answered 503 so it is retried.');
+            }
             return self::reply(array('error' => 'not_connected'), 503);
         }
         if ('' !== $reason) {
-            Caravel_Pay_Log::warning('Webhook rejected: ' . $reason . '.');
+            if (!$quiet) {
+                Caravel_Pay_Log::warning('Webhook rejected: ' . $reason . '.');
+            }
             return self::reply(array('error' => $reason), 401);
         }
         $event = json_decode($body, true);
@@ -133,12 +144,16 @@ final class Caravel_Pay_REST {
         $header_event = (string) $request->get_header('caravel_event');
         if (!preg_match(Caravel_Pay_Events::EVENT_ID, $event_id) || !preg_match('/^[a-z_]{1,32}\.[a-z_]{1,32}$/D', $type) || !preg_match(Caravel_Pay_API::CHECKOUT_ID, $checkout_id)
             || ('' !== $header_event && $header_event !== $event_id)) {
-            Caravel_Pay_Log::warning('Webhook rejected: malformed event.');
+            if (!$quiet) {
+                Caravel_Pay_Log::warning('Webhook rejected: malformed event.');
+            }
             return self::reply(array('error' => 'invalid_event'), 400);
         }
         $label = 'Webhook ' . $event_id . ' (' . $type . ', ' . $checkout_id . ')';
         if (!in_array($type, self::EVENT_TYPES, true)) {
-            Caravel_Pay_Log::info($label . ': event type not handled by this version; acknowledged.');
+            if (!$quiet) {
+                Caravel_Pay_Log::info($label . ': event type not handled by this version; acknowledged.');
+            }
             return self::reply(array('received' => true, 'ignored' => true), 200);
         }
         if (Caravel_Pay_Events::seen($event_id)) {
@@ -193,6 +208,20 @@ final class Caravel_Pay_REST {
         } finally {
             Caravel_Pay_Lock::release($lease);
         }
+    }
+
+    /**
+     * Whether a webhook body (signed or not) is a caravel.site_check test webhook.
+     *
+     * @param mixed $body Raw body.
+     * @return bool
+     */
+    public static function is_site_check($body) {
+        if (!is_string($body) || strlen($body) > self::MAX_BODY || false === strpos($body, self::SITE_CHECK)) {
+            return false;
+        }
+        $event = json_decode($body, true);
+        return is_array($event) && isset($event['type']) && self::SITE_CHECK === $event['type'];
     }
 
     /**

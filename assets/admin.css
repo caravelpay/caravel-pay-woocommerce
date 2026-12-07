@@ -15,3 +15,15 @@
 .caravel-pay-import { max-width: 900px; margin-top: 24px; }
 .caravel-pay-wallet { word-break: break-all; }
 .caravel-pay-icon-preview { max-height: 28px; vertical-align: middle; margin-right: 12px; }
+/* 1.2.15: "Before your first paid order" box and the review request. */
+.caravel-pay-first-order { background: #fff; border: 1px solid #c3c4c7; border-left: 4px solid #2271b1; padding: 4px 12px 8px; margin: 12px 0 8px; max-width: 900px; }
+.caravel-pay-first-order h3 { margin: 12px 0 8px; font-size: 14px; }
+.caravel-pay-first-order ul { list-style: disc; margin: 0 0 8px 18px; }
+.caravel-pay-first-order li { margin-bottom: 6px; line-height: 1.5; }
+.caravel-pay-rating__actions .button, .caravel-pay-rating__actions .button-link { margin: 0 8px 6px 0; vertical-align: middle; }
+/* WooCommerce's settings pages reset .notice padding to 8px 12px, which puts the dismiss button over the text. */
+.notice.notice-info.is-dismissible.caravel-pay-rating { padding-right: 38px; }
+@media screen and (max-width: 782px) {
+    .caravel-pay-first-order ul { margin-left: 16px; }
+    .caravel-pay-rating__actions .button { display: inline-block; }
+}

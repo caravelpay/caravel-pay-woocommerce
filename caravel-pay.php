@@ -1,14 +1,14 @@
 <?php
 /**
- * Plugin Name:          Caravel Pay – Card Payments with USDC Payouts for WooCommerce
+ * Plugin Name:          Caravel Pay – Card to Crypto Payment Gateway with USDC Payouts for WooCommerce
  * Plugin URI:           https://caravelpay.app/docs/woocommerce
- * Description:          Accept card, Apple Pay and Google Pay in WooCommerce and receive USDC on Polygon in your own wallet, minus the 2% Caravel fee.
- * Version:              1.2.14
+ * Description:          Card payments for high-risk stores: buyers pay by card, Apple Pay or Google Pay, you get USDC in your own wallet. No application. 2% Caravel fee.
+ * Version:              1.2.15
  * Requires at least:    6.6
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
  * WC requires at least: 9.0
- * WC tested up to:     11.2
+ * WC tested up to:     11.3
  * Author:               Caravel Pay
  * Author URI:           https://caravelpay.app
  * License:              GPL-2.0-or-later
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CARAVEL_PAY_VERSION', '1.2.14');
+define('CARAVEL_PAY_VERSION', '1.2.15');
 define('CARAVEL_PAY_FILE', __FILE__);
 define('CARAVEL_PAY_DIR', plugin_dir_path(__FILE__));
 
@@ -42,6 +42,7 @@ require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-import.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-logos.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-ethereum-payouts.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-test.php';
+require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-onboarding.php';
 
 add_action('before_woocommerce_init', function () {
     if (class_exists('Automattic\\WooCommerce\\Utilities\\FeaturesUtil')) {
@@ -137,6 +138,9 @@ add_action('admin_notices', array('Caravel_Pay_Test', 'setup_notice'));
 add_filter('woocommerce_admin_order_buyer_name', array('Caravel_Pay_Test', 'list_buyer_name'), 10, 2);
 add_filter('woocommerce_get_order_status_labels', array('Caravel_Pay_Test', 'list_status_tip'), 10, 2);
 add_action('woocommerce_admin_order_data_after_order_details', array('Caravel_Pay_Test', 'order_notice'));
+// 1.2.15: one honest review request on the Caravel Pay settings page (at most twice), and its answer.
+add_action('admin_notices', array('Caravel_Pay_Onboarding', 'rating_notice'));
+add_action('admin_post_caravel_pay_rating', array('Caravel_Pay_Onboarding', 'handle'));
 add_action('admin_enqueue_scripts', function () {
     $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
     $section = isset($_GET['section']) ? sanitize_key(wp_unslash($_GET['section'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.

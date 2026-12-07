@@ -609,6 +609,7 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
             <?php endif; ?>
         </div>
         <?php
+        Caravel_Pay_Onboarding::render_first_order_box();
         echo '<table class="form-table">' . $this->generate_settings_html($this->get_form_fields(), false) . '</table>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce escapes each field.
         echo '<p class="description">' . esc_html__('Buyers who pay with Revolut can also get their own checkout choice, opened on Revolut only.', 'caravel-pay')
             . ' <a href="' . esc_url(admin_url('admin.php?page=wc-settings&tab=checkout&section=' . Caravel_Pay_Orders::REVOLUT_ID)) . '">' . esc_html__('Set up the Revolut choice', 'caravel-pay') . '</a></p>';

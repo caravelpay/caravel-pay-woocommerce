@@ -22,6 +22,8 @@ $caravel_pay_options = array(
     'caravel_pay_payout_options',
     'caravel_pay_ethereum_payouts',
     'caravel_pay_version',
+    'caravel_pay_paid_orders',
+    'caravel_pay_rating_request',
 );
 foreach ($caravel_pay_options as $caravel_pay_option) {
     delete_option($caravel_pay_option);

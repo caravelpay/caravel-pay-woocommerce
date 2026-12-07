@@ -164,8 +164,7 @@ final class Caravel_Pay_Orders {
                 'posts_per_page' => $limit,
                 'orderby' => 'ID',
                 'order' => 'ASC',
-                'no_found_rows' => true,
-                'suppress_filters' => true,
+                'no_found_rows' => true, // get_posts() already suppresses filters by default.
             ));
             // phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
         }
@@ -453,6 +452,8 @@ final class Caravel_Pay_Orders {
         if ('cancelled' === $order_status) {
             $order->add_order_note(__('This order had been cancelled after its checkout expired; the payment arrived late and completed it.', 'caravel-pay'));
         }
+        // 1.2.15: the settings page's first-order box and review request count the store's paid orders.
+        Caravel_Pay_Onboarding::record_paid($order);
         return self::outcome('completed', 200, 'paid');
     }
 

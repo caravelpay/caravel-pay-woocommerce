@@ -1,6 +1,7 @@
 /**
  * Caravel Pay settings: "Use this wallet" copies a wallet found in the PayGate plugin's settings
  * into the Payout wallet field. Nothing is saved until the merchant clicks Save.
+ * 1.2.15: hides the review request once its review link is clicked.
  */
 (function () {
   'use strict';
@@ -14,5 +15,13 @@
     field.value = wallet;
     field.dispatchEvent(new Event('change', { bubbles: true }));
     field.focus();
+  });
+  // 1.2.15: the review link opens WordPress.org in a new tab and records the answer; hide the request here too.
+  document.addEventListener('click', function (event) {
+    var link = event.target && event.target.closest ? event.target.closest('.caravel-pay-rating__review') : null;
+    var notice = link && link.closest ? link.closest('.caravel-pay-rating') : null;
+    if (notice) {
+      window.setTimeout(function () { notice.style.display = 'none'; }, 0);
+    }
   });
 })();
