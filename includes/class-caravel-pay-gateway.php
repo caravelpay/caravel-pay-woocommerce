@@ -33,7 +33,7 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
         $this->init_form_fields();
         $this->init_settings();
         $this->enabled = $this->get_option('enabled', 'no');
-        $this->title = $this->get_option('title', self::default_title());
+        $this->title = self::shown_title($this->get_option('title', self::default_title()));
         $this->description = $this->get_option('description', '');
         $this->icon = $this->resolve_icon();
         add_action('woocommerce_update_options_payment_gateways_' . $this->id, array($this, 'process_admin_options'));
@@ -44,6 +44,21 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
      */
     public static function default_title() {
         return __('Card, Apple Pay or Google Pay', 'caravel-pay');
+    }
+
+    /** The default title as stores saved it before 1.2.16 shipped translations. */
+    const DEFAULT_TITLE_EN = 'Card, Apple Pay or Google Pay';
+
+    /**
+     * 1.2.16: the title buyers see. A store that saved its settings with the default title has it stored in English;
+     * that exact text is shown in the site's language (the bundled French, for example). Any other title is shown as
+     * the store typed it.
+     *
+     * @param string $title Stored title.
+     * @return string
+     */
+    public static function shown_title($title) {
+        return self::DEFAULT_TITLE_EN === $title ? self::default_title() : $title;
     }
 
     /**
@@ -570,7 +585,7 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
     }
 
     /**
-     * Settings page: status line, Reconnect, the documented fields and the PayGate import.
+     * Settings page: status line, Reconnect, the documented fields and the import from another card-to-crypto plugin.
      */
     public function admin_options() {
         // Fresh from the database: an owed Ethereum payouts change may have updated the setting earlier in this request.
@@ -651,27 +666,61 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
             echo '<div class="notice notice-error inline caravel-pay-ethereum-refused"><p>' . esc_html($ethereum) . '</p></div>';
         }
         $imported = isset($_GET['caravel_pay_imported']) ? sanitize_key(wp_unslash($_GET['caravel_pay_imported'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
-        if ('1' === $imported) {
-            echo '<div class="notice notice-success inline"><p>' . esc_html__('Imported the title, description and icon from the PayGate plugin. Paste the payout wallet below if you want payouts to go to the same wallet, then save.', 'caravel-pay') . '</p></div>';
+        // 1.2.16: the redirect names the plugin read (a key of Caravel_Pay_Import::plugins()); '1' is the 1.2.15 PayGate link.
+        // The success notice shows only when that same plugin is detected on this site (it is only read, so it is still
+        // there after a real import); a hand-made link for another plugin shows nothing.
+        $imported_key = '1' === $imported ? 'paygate' : $imported;
+        $imported_from = Caravel_Pay_Import::wallet_only($imported_key) ? '' : Caravel_Pay_Import::name($imported_key);
+        if ('' !== $imported_from) {
+            $detected = Caravel_Pay_Import::detected();
+            if (!$detected || $detected['plugin'] !== $imported_key) {
+                $imported_from = '';
+            }
+        }
+        if ('' !== $imported_from) {
+            /* translators: %s: name of the other payment plugin the settings were read from */
+            echo '<div class="notice notice-success inline"><p>' . esc_html(sprintf(__('Imported the title, description and icon from %s. Paste the payout wallet below if you want payouts to go to the same wallet, then save.', 'caravel-pay'), $imported_from)) . '</p></div>';
         } elseif ('0' === $imported) {
-            echo '<div class="notice notice-error inline"><p>' . esc_html__('No PayGate gateway settings were found to import.', 'caravel-pay') . '</p></div>';
+            echo '<div class="notice notice-error inline"><p>' . esc_html__('No settings from another payment plugin were found to import.', 'caravel-pay') . '</p></div>';
         }
     }
 
     /**
-     * "Import from PayGate plugin": shown only when PayGate gateway settings exist.
+     * "Import from … plugin": shown only when another card-to-crypto plugin's gateway settings exist on this
+     * site, and only for that plugin (one at a time, see Caravel_Pay_Import::sources()).
      */
     private function render_import() {
         $sources = Caravel_Pay_Import::sources();
         if (!$sources) {
             return;
         }
+        $name = $sources[0]['name'];
+        $wallet_only = !empty($sources[0]['wallet_only']);
+        $listed = array_slice($sources, 0, Caravel_Pay_Import::MAX_LISTED);
+        $more = count($sources) - count($listed);
+        $wallets = array_filter(array_column($listed, 'wallet'));
+        if ($wallet_only) {
+            // A crypto plugin: its texts describe a crypto checkout, so only its saved payout wallet is offered.
+            /* translators: %s: name of the other payment plugin found on this site */
+            $heading = sprintf(__('Payout wallet from %s plugin', 'caravel-pay'), $name);
+            /* translators: %1$s: name of the other payment plugin found on this site */
+            $intro = sprintf(__('A payout wallet is saved in your %1$s plugin. Its checkout title and description are for crypto payments, so only the wallet is offered here. The %1$s plugin and its settings are only read, never changed, so you can run both side by side.', 'caravel-pay'), $name);
+        } else {
+            /* translators: %s: name of the other payment plugin found on this site */
+            $heading = sprintf(__('Import from %s plugin', 'caravel-pay'), $name);
+            /* translators: %1$s: name of the other payment plugin found on this site */
+            $intro = sprintf(__('Copies the title, description and icon of your %1$s checkout into Caravel Pay. The %1$s plugin and its settings are only read, never changed, so you can run both side by side while you switch.', 'caravel-pay'), $name);
+        }
+        /* translators: %d: number of further saved gateways of the other payment plugin */
+        $more_text = sprintf(_n('and %d more saved gateway', 'and %d more saved gateways', max(1, $more), 'caravel-pay'), $more);
+        /* translators: %s: name of the other payment plugin found on this site */
+        $no_wallet = sprintf(__('No payout wallet was found in the %s settings on this site: paste the wallet you want payouts to go to into Payout wallet, check it, then save.', 'caravel-pay'), $name);
         ?>
-        <div class="caravel-pay-import">
-            <h3><?php esc_html_e('Import from PayGate plugin', 'caravel-pay'); ?></h3>
-            <p><?php esc_html_e('Copies the title, description and icon of your PayGate checkout into Caravel Pay. The PayGate plugin and its settings are only read, never changed, so you can run both side by side while you switch.', 'caravel-pay'); ?></p>
+        <div class="caravel-pay-import" data-plugin="<?php echo esc_attr($sources[0]['plugin']); ?>" data-wallet-only="<?php echo esc_attr($wallet_only ? '1' : '0'); ?>">
+            <h3><?php echo esc_html($heading); ?></h3>
+            <p><?php echo esc_html($intro); ?></p>
             <ul>
-                <?php foreach ($sources as $source) : ?>
+                <?php foreach ($listed as $source) : ?>
                     <li>
                         <strong><?php echo esc_html('' !== $source['title'] ? $source['title'] : $source['slug']); ?></strong>
                         (<?php echo $source['enabled'] ? esc_html__('enabled', 'caravel-pay') : esc_html__('disabled', 'caravel-pay'); ?>)
@@ -681,9 +730,18 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
                         <?php endif; ?>
                     </li>
                 <?php endforeach; ?>
+                <?php if ($more > 0) : ?>
+                    <li><?php echo esc_html($more_text); ?></li>
+                <?php endif; ?>
             </ul>
-            <p><a class="button" href="<?php echo esc_url(Caravel_Pay_Import::action_url()); ?>"><?php esc_html_e('Import title, description and icon', 'caravel-pay'); ?></a></p>
-            <p class="description"><?php esc_html_e('The wallet is not copied for you: paste it into Payout wallet (or click "Use this wallet"), check it, then save.', 'caravel-pay'); ?></p>
+            <?php if (!$wallet_only) : ?>
+                <p><a class="button" href="<?php echo esc_url(Caravel_Pay_Import::action_url()); ?>"><?php esc_html_e('Import title, description and icon', 'caravel-pay'); ?></a></p>
+            <?php endif; ?>
+            <?php if ($wallets) : ?>
+                <p class="description"><?php esc_html_e('The wallet is not copied for you: paste it into Payout wallet (or click "Use this wallet"), check it, then save.', 'caravel-pay'); ?></p>
+            <?php else : ?>
+                <p class="description"><?php echo esc_html($no_wallet); ?></p>
+            <?php endif; ?>
         </div>
         <?php
     }

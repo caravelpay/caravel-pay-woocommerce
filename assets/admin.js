@@ -1,6 +1,7 @@
 /**
- * Caravel Pay settings: "Use this wallet" copies a wallet found in the PayGate plugin's settings
- * into the Payout wallet field. Nothing is saved until the merchant clicks Save.
+ * Caravel Pay settings: "Use this wallet" copies a wallet found in another card-to-crypto plugin's
+ * settings (one of the plugins the import reads) into the Payout wallet field.
+ * Nothing is saved until the merchant clicks Save.
  * 1.2.15: hides the review request once its review link is clicked.
  */
 (function () {

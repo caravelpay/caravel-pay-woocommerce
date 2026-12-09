@@ -3,7 +3,7 @@
  * Plugin Name:          Caravel Pay – Card to Crypto Payment Gateway with USDC Payouts for WooCommerce
  * Plugin URI:           https://caravelpay.app/docs/woocommerce
  * Description:          Card payments for high-risk stores: buyers pay by card, Apple Pay or Google Pay, you get USDC in your own wallet. No application. 2% Caravel fee.
- * Version:              1.2.15
+ * Version:              1.2.16
  * Requires at least:    6.6
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -14,6 +14,7 @@
  * License:              GPL-2.0-or-later
  * License URI:          https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:          caravel-pay
+ * Domain Path:          /languages
  *
  * @package CaravelPay
  */
@@ -22,7 +23,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CARAVEL_PAY_VERSION', '1.2.15');
+define('CARAVEL_PAY_VERSION', '1.2.16');
 define('CARAVEL_PAY_FILE', __FILE__);
 define('CARAVEL_PAY_DIR', plugin_dir_path(__FILE__));
 
@@ -43,6 +44,30 @@ require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-logos.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-ethereum-payouts.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-test.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-onboarding.php';
+
+// 1.2.16: translations bundled in languages/ (French: caravel-pay-fr_FR.mo). WordPress's own just-in-time loader reads
+// them the first time a string is needed (after init) and again after a locale switch; a WordPress.org language pack
+// for the same locale, when there is one, is found first and wins.
+add_filter('lang_dir_for_domain', 'caravel_pay_bundled_languages', 10, 3);
+
+/**
+ * lang_dir_for_domain (WordPress 6.6+): point WordPress at the bundled languages folder when it found no language pack.
+ *
+ * @param string|false $path   Folder WordPress found for the domain and locale, or false.
+ * @param string       $domain Text domain.
+ * @param string       $locale Locale.
+ * @return string|false
+ */
+function caravel_pay_bundled_languages($path, $domain, $locale) {
+    static $bundled = array();
+    if ('caravel-pay' !== $domain || $path || !is_string($locale) || '' === $locale) {
+        return $path;
+    }
+    if (!isset($bundled[$locale])) {
+        $bundled[$locale] = is_readable(CARAVEL_PAY_DIR . 'languages/caravel-pay-' . $locale . '.mo');
+    }
+    return $bundled[$locale] ? CARAVEL_PAY_DIR . 'languages/' : $path;
+}
 
 add_action('before_woocommerce_init', function () {
     if (class_exists('Automattic\\WooCommerce\\Utilities\\FeaturesUtil')) {
@@ -130,7 +155,7 @@ function caravel_pay_shows_logos() {
     return $gateway instanceof Caravel_Pay_Gateway && 'yes' === $gateway->enabled && array() !== $gateway->checkout_logos();
 }
 
-// Admin: settings page helpers and the read-only PayGate import.
+// Admin: settings page helpers and the read-only import from another card-to-crypto plugin (1.2.16: more plugins).
 add_action('admin_post_caravel_pay_import_paygate', array('Caravel_Pay_Import', 'handle'));
 // Test mode (1.2.11): a dashboard notice while it is on, and a line on each test order.
 add_action('admin_notices', array('Caravel_Pay_Test', 'admin_notice'));
@@ -138,13 +163,15 @@ add_action('admin_notices', array('Caravel_Pay_Test', 'setup_notice'));
 add_filter('woocommerce_admin_order_buyer_name', array('Caravel_Pay_Test', 'list_buyer_name'), 10, 2);
 add_filter('woocommerce_get_order_status_labels', array('Caravel_Pay_Test', 'list_status_tip'), 10, 2);
 add_action('woocommerce_admin_order_data_after_order_details', array('Caravel_Pay_Test', 'order_notice'));
-// 1.2.15: one honest review request on the Caravel Pay settings page (at most twice), and its answer.
+// 1.2.15: one honest review request (at most twice), and its answer. 1.2.16: on the Caravel Pay settings page, the
+// WooCommerce Orders list and the screen of an order paid with Caravel Pay (Caravel_Pay_Onboarding::rating_screen()).
 add_action('admin_notices', array('Caravel_Pay_Onboarding', 'rating_notice'));
 add_action('admin_post_caravel_pay_rating', array('Caravel_Pay_Onboarding', 'handle'));
 add_action('admin_enqueue_scripts', function () {
     $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
     $section = isset($_GET['section']) ? sanitize_key(wp_unslash($_GET['section'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
-    if ('wc-settings' === $page && Caravel_Pay_Orders::GATEWAY_ID === $section) {
+    // 1.2.16: also on the order screens, only on a page load that shows the review request.
+    if (('wc-settings' === $page && Caravel_Pay_Orders::GATEWAY_ID === $section) || Caravel_Pay_Onboarding::rating_assets_needed()) {
         wp_enqueue_style('caravel-pay-admin', plugins_url('assets/admin.css', CARAVEL_PAY_FILE), array(), CARAVEL_PAY_VERSION);
         wp_enqueue_script('caravel-pay-admin', plugins_url('assets/admin.js', CARAVEL_PAY_FILE), array(), CARAVEL_PAY_VERSION, true);
     }

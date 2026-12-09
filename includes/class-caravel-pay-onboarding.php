@@ -3,9 +3,11 @@
  * A new store's first paid order (since 1.2.15).
  *
  * - The settings page shows a short "Before your first paid order" box until the store's first paid Caravel Pay order.
- * - After at least 3 paid orders and 7 days since the first one, the settings page asks once for an honest review on
- *   WordPress.org: "Not now" asks once more after 30 days, "Don't ask again" never asks again. It is shown on at most
- *   two page loads in total, only to shop managers, and only on the Caravel Pay settings page.
+ * - After at least 3 paid orders and 7 days since the first one, an honest review on WordPress.org is asked for once:
+ *   "Not now" asks once more after 30 days, "Don't ask again" never asks again. It is shown on at most two page loads in
+ *   total, only to shop managers, and only on the Caravel Pay settings page, the WooCommerce Orders list and the screen
+ *   of an order paid with Caravel Pay (1.2.16: the two order screens, HPOS and legacy posts storage). Every showing on
+ *   any of them counts against the same two.
  *
  * Everything here is local: no remote call is made for the box or the request.
  *
@@ -179,6 +181,66 @@ final class Caravel_Pay_Onboarding {
     }
 
     /**
+     * 1.2.16: where the review request may show on this admin page load. 'settings' (the Caravel Pay settings page),
+     * 'orders' (the WooCommerce Orders list) or 'order' (the edit screen of an order paid with Caravel Pay, not a test
+     * order), each on HPOS (admin.php?page=wc-orders) and legacy posts storage (edit.php / post.php); '' anywhere else.
+     *
+     * @return array{screen:string,order:int}
+     */
+    public static function rating_screen() {
+        $none = array('screen' => '', 'order' => 0);
+        if (self::on_settings_page()) {
+            return array('screen' => 'settings', 'order' => 0);
+        }
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        $id = is_object($screen) && isset($screen->id) ? (string) $screen->id : '';
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only.
+        $action = isset($_GET['action']) ? sanitize_key(wp_unslash($_GET['action'])) : '';
+        $order_id = 0;
+        if ('woocommerce_page_wc-orders' === $id) { // HPOS: the list, or one order with &action=edit&id=
+            $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
+            if ('wc-orders' !== $page) {
+                return $none;
+            }
+            if ('' === $action || '-1' === $action) {
+                return array('screen' => 'orders', 'order' => 0);
+            }
+            $order_id = 'edit' === $action && isset($_GET['id']) ? absint(wp_unslash($_GET['id'])) : 0;
+        } elseif ('edit-shop_order' === $id) { // Legacy posts storage: edit.php?post_type=shop_order
+            return array('screen' => 'orders', 'order' => 0);
+        } elseif ('shop_order' === $id) { // Legacy posts storage: post.php?post=…&action=edit
+            $order_id = 'edit' === $action && isset($_GET['post']) ? absint(wp_unslash($_GET['post'])) : 0;
+        }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+        if ($order_id < 1 || !function_exists('wc_get_order') || !self::paid_with_caravel(wc_get_order($order_id))) {
+            return $none;
+        }
+        return array('screen' => 'order', 'order' => $order_id);
+    }
+
+    /**
+     * An order paid through Caravel Pay (either checkout choice) and still counted as paid: not a test order, not only
+     * set to a paid status by hand, not refunded or cancelled since.
+     *
+     * @param WC_Order|false|null $order Order.
+     * @return bool
+     */
+    private static function paid_with_caravel($order) {
+        return is_object($order) && method_exists($order, 'get_payment_method') && method_exists($order, 'is_paid')
+            && Caravel_Pay_Orders::is_gateway((string) $order->get_payment_method())
+            && !Caravel_Pay_Test::is_test_order($order) && $order->is_paid() && self::paid_by_caravel($order);
+    }
+
+    /**
+     * 1.2.16: whether this admin page load shows the review request (so its small stylesheet and script are needed).
+     *
+     * @return bool
+     */
+    public static function rating_assets_needed() {
+        return function_exists('current_user_can') && current_user_can('manage_woocommerce') && '' !== self::rating_screen()['screen'] && self::rating_due();
+    }
+
+    /**
      * Whether the review request is due now (store paid enough, request not finished, 30 days since it was last shown).
      *
      * @param int|null $now Time.
@@ -211,12 +273,18 @@ final class Caravel_Pay_Onboarding {
     }
 
     /**
-     * admin_notices: the review request, on the Caravel Pay settings page only, for shop managers. Each time it is
-     * shown counts; after the second time it is never shown again, whatever the answer. Closing it with the notice's
-     * own dismiss button therefore counts as "Not now".
+     * admin_notices: the review request, for shop managers, on the Caravel Pay settings page, the Orders list and the
+     * screen of an order paid with Caravel Pay (rating_screen()). Each time it is shown counts, on whichever of these
+     * screens; after the second time it is never shown again, whatever the answer. Closing it with the notice's own
+     * dismiss button therefore counts as "Not now". Showing it stamps 'last', so it is not due again in the same page
+     * load: one page load counts once.
      */
     public static function rating_notice() {
-        if (!function_exists('current_user_can') || !current_user_can('manage_woocommerce') || !self::on_settings_page() || !self::rating_due()) {
+        if (!function_exists('current_user_can') || !current_user_can('manage_woocommerce')) {
+            return;
+        }
+        $where = self::rating_screen();
+        if ('' === $where['screen'] || !self::rating_due()) {
             return;
         }
         $state = self::rating_state();
@@ -237,27 +305,57 @@ final class Caravel_Pay_Onboarding {
                 ?>
             </p>
             <p class="caravel-pay-rating__actions">
-                <a class="button button-primary caravel-pay-rating__review" href="<?php echo esc_url(self::choice_url('review')); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Write a review on WordPress.org', 'caravel-pay'); ?></a>
+                <a class="button button-primary caravel-pay-rating__review" href="<?php echo esc_url(self::choice_url('review', $where)); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Write a review on WordPress.org', 'caravel-pay'); ?></a>
                 <?php if ($state['shown'] < self::RATING_MAX) : ?>
-                    <a class="button" href="<?php echo esc_url(self::choice_url('later')); ?>"><?php esc_html_e('Not now', 'caravel-pay'); ?></a>
+                    <a class="button" href="<?php echo esc_url(self::choice_url('later', $where)); ?>"><?php esc_html_e('Not now', 'caravel-pay'); ?></a>
                 <?php endif; ?>
-                <a class="button-link" href="<?php echo esc_url(self::choice_url('never')); ?>"><?php esc_html_e('Don\'t ask again', 'caravel-pay'); ?></a>
+                <a class="button-link" href="<?php echo esc_url(self::choice_url('never', $where)); ?>"><?php esc_html_e('Don\'t ask again', 'caravel-pay'); ?></a>
             </p>
         </div>
         <?php
     }
 
     /**
-     * @param string $choice review, later or never.
+     * @param string                          $choice review, later or never.
+     * @param array{screen:string,order:int} $where  Where the request is shown (the answer returns there).
      * @return string
      */
-    private static function choice_url($choice) {
-        return wp_nonce_url(admin_url('admin-post.php?action=' . self::ACTION . '&choice=' . $choice), self::ACTION);
+    private static function choice_url($choice, array $where = array('screen' => 'settings', 'order' => 0)) {
+        $back = '';
+        if ('orders' === $where['screen']) {
+            $back = '&back=orders';
+        } elseif ('order' === $where['screen']) {
+            $back = '&back=order&order=' . (int) $where['order'];
+        }
+        return wp_nonce_url(admin_url('admin-post.php?action=' . self::ACTION . '&choice=' . $choice . $back), self::ACTION);
+    }
+
+    /**
+     * 1.2.16: where "Not now" and "Don't ask again" return to: the screen the request was shown on. Built here from a
+     * fixed list (settings page, Orders list, an order's own edit screen), never taken from the request as a URL.
+     *
+     * @return string
+     */
+    private static function back_url() {
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- the nonce was checked in handle().
+        $back = isset($_GET['back']) ? sanitize_key(wp_unslash($_GET['back'])) : '';
+        $order_id = isset($_GET['order']) ? absint(wp_unslash($_GET['order'])) : 0;
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+        if ('order' === $back && $order_id > 0 && function_exists('wc_get_order')) {
+            $order = wc_get_order($order_id);
+            if (is_object($order) && method_exists($order, 'get_edit_order_url')) {
+                return (string) $order->get_edit_order_url();
+            }
+        }
+        if ('order' === $back || 'orders' === $back) {
+            return Caravel_Pay_Orders::uses_hpos() ? admin_url('admin.php?page=wc-orders') : admin_url('edit.php?post_type=shop_order');
+        }
+        return admin_url('admin.php?page=wc-settings&tab=checkout&section=' . Caravel_Pay_Orders::GATEWAY_ID);
     }
 
     /**
      * admin-post: the answer to the review request. "review" opens the review page, "later" asks once more after 30 days
-     * (if it hasn't been asked twice yet), "never" stops it.
+     * (if it hasn't been asked twice yet), "never" stops it. "later" and "never" return to the screen it was shown on.
      */
     public static function handle() {
         if (!current_user_can('manage_woocommerce')) {
@@ -276,7 +374,7 @@ final class Caravel_Pay_Onboarding {
             wp_safe_redirect(self::REVIEW_URL);
             exit;
         }
-        wp_safe_redirect(admin_url('admin.php?page=wc-settings&tab=checkout&section=' . Caravel_Pay_Orders::GATEWAY_ID));
+        wp_safe_redirect(self::back_url());
         exit;
     }
 

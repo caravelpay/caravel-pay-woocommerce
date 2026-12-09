@@ -2,9 +2,9 @@
 Contributors: caravelpay
 Tags: high risk, card to crypto, fiat to crypto, usdc, payment gateway
 Requires at least: 6.6
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.15
+Stable tag: 1.2.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,11 +21,11 @@ It is made for stores that card processors often turn away as high-risk, as long
 * **No chargebacks.** A payout is a final on-chain transfer to a wallet only you control, so nobody, Caravel Pay included, can pull it back. If a buyer disputes the card payment, that is between the buyer, their bank and the card provider.
 * **Buyers need no crypto.** The card provider may ask them to confirm who they are, usually only the first time.
 * **Orders update themselves** from signed webhooks: Processing (Completed for virtual, downloadable orders) when paid, Failed when underpaid, On hold under review, Cancelled when expired. A note shows the payout and its transaction.
-* **Classic checkout, Checkout block and HPOS.**
+* **Classic checkout, Checkout block and HPOS.** The plugin is in English and French.
 * **Test mode**: try the whole checkout with no real payment.
 * **Your own currency**: US dollars, euros, pounds and 24 more, converted to US dollars when the buyer pays.
 * **Optional:** PayPal and Venmo for US buyers (paid out in PYUSD on Ethereum), a separate Revolut choice, and who pays the fees (check local rules on card surcharges).
-* **Moving from another card-to-crypto gateway?** "Import from PayGate plugin" copies the PayGate plugin's checkout title, description and icon, and shows its payout wallet. The PayGate plugin is only read, never changed.
+* **Moving from another card-to-crypto gateway?** The settings page can copy the checkout title, description and icon of the PayGate plugin and other supported card-to-crypto plugins, and shows a saved payout wallet. The other plugin is only read, never changed.
 
 = What it costs =
 
@@ -112,19 +112,19 @@ Yes: US dollars, euros, pounds and 24 more (list in the guide). When a buyer cho
 
 == Changelog ==
 
+= 1.2.16 =
+* New: French translation of the plugin, the checkout title included.
+* The review request (after 3 paid orders and 7 days, at most twice) can also show on the Orders list or a paid order.
+* The settings import reads more plugins.
+
 = 1.2.15 =
-* New: until your first paid order, the settings page shows how to test and what your buyer sees the first time.
-* New: after 3 paid orders and 7 days, the settings page asks once for an honest review. "Not now" asks once more after 30 days.
-* Site-check webhooks from Caravel Pay are answered as before but no longer logged.
-* Clearer directory listing; a Plugin Check cleanup.
+* New: help before your first paid order, and one review request on the settings page.
+* Site-check webhooks are no longer logged.
 
-= 1.2.14 =
-* Fix: webhooks find the order on stores with legacy (posts) order storage.
-
-= 1.0.0 to 1.2.13 =
-* Test mode, fees, currencies, PayPal, Venmo, Revolut, Ethereum payouts, underpaid orders, fixes.
+= 1.0.0 to 1.2.14 =
+* Test mode, fees, currencies, PayPal, Venmo, Revolut, ETH payouts, underpaid orders, legacy order storage.
 
 == Upgrade Notice ==
 
-= 1.2.15 =
-Help for your first paid order, and a quieter webhook log.
+= 1.2.16 =
+French translation of the plugin, and the settings import recognises more card-to-crypto plugins.
