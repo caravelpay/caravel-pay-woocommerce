@@ -3,11 +3,12 @@
  * A new store's first paid order (since 1.2.15).
  *
  * - The settings page shows a short "Before your first paid order" box until the store's first paid Caravel Pay order.
- * - After at least 3 paid orders and 7 days since the first one, an honest review on WordPress.org is asked for once:
- *   "Not now" asks once more after 30 days, "Don't ask again" never asks again. It is shown on at most two page loads in
- *   total, only to shop managers, and only on the Caravel Pay settings page, the WooCommerce Orders list and the screen
- *   of an order paid with Caravel Pay (1.2.16: the two order screens, HPOS and legacy posts storage). Every showing on
- *   any of them counts against the same two.
+ * - After at least 3 paid orders and 3 days since the first, OR at least 5 paid orders (1.2.17), an honest review on
+ *   WordPress.org is asked for on the Caravel Pay settings page, the WooCommerce Orders list and the screen of an order
+ *   paid with Caravel Pay (HPOS and legacy posts storage), only to shop managers.
+ * - Passive page renders never change the stored state. State updates only on an explicit merchant action:
+ *   "Write a review on WordPress.org" or "Don't ask again" permanently closes it; "Not now" or WordPress's native notice
+ *   dismiss button snoozes it for 30 days, at most twice in total before closing permanently.
  *
  * Everything here is local: no remote call is made for the box or the request.
  *
@@ -24,8 +25,9 @@ final class Caravel_Pay_Onboarding {
     /** Option (autoload off): array{shown:int,last:int,done:bool} the review request. */
     const RATING = 'caravel_pay_rating_request';
     const RATING_ORDERS = 3;
-    const RATING_AFTER = 604800; // 7 days after the first paid order.
-    const RATING_AGAIN = 2592000; // 30 days between the two times it is shown.
+    const RATING_AFTER = 259200; // 3 days after the first paid order (1.2.17).
+    const RATING_FAST_ORDERS = 5; // 1.2.17: active stores qualify at 5 paid orders without waiting 3 days.
+    const RATING_AGAIN = 2592000; // 30 days between explicit snoozes.
     const RATING_MAX = 2;
     const COUNT_CAP = 100;
     const ACTION = 'caravel_pay_rating';
@@ -241,7 +243,8 @@ final class Caravel_Pay_Onboarding {
     }
 
     /**
-     * Whether the review request is due now (store paid enough, request not finished, 30 days since it was last shown).
+     * Whether the review request is due now: (>=3 paid orders and >=3 days since first) OR (>=5 paid orders), request
+     * not finished, and either not snoozed yet or 30 days since the last explicit snooze.
      *
      * @param int|null $now Time.
      * @return bool
@@ -249,7 +252,9 @@ final class Caravel_Pay_Onboarding {
     public static function rating_due($now = null) {
         $now = null === $now ? time() : (int) $now;
         $paid = self::paid();
-        if ($paid['count'] < self::RATING_ORDERS || $paid['first'] < 1 || $now - $paid['first'] < self::RATING_AFTER) {
+        $eligible = $paid['count'] >= self::RATING_FAST_ORDERS
+            || ($paid['count'] >= self::RATING_ORDERS && $paid['first'] >= 1 && $now - $paid['first'] >= self::RATING_AFTER);
+        if (!$eligible) {
             return false;
         }
         $state = self::rating_state();
@@ -274,10 +279,8 @@ final class Caravel_Pay_Onboarding {
 
     /**
      * admin_notices: the review request, for shop managers, on the Caravel Pay settings page, the Orders list and the
-     * screen of an order paid with Caravel Pay (rating_screen()). Each time it is shown counts, on whichever of these
-     * screens; after the second time it is never shown again, whatever the answer. Closing it with the notice's own
-     * dismiss button therefore counts as "Not now". Showing it stamps 'last', so it is not due again in the same page
-     * load: one page load counts once.
+     * screen of an order paid with Caravel Pay (rating_screen()). Passive page renders never mutate state (1.2.17):
+     * state is updated only when the merchant clicks an action or WordPress's native dismiss button.
      */
     public static function rating_notice() {
         if (!function_exists('current_user_can') || !current_user_can('manage_woocommerce')) {
@@ -288,14 +291,8 @@ final class Caravel_Pay_Onboarding {
             return;
         }
         $state = self::rating_state();
-        $state['shown']++;
-        $state['last'] = time();
-        if ($state['shown'] >= self::RATING_MAX) {
-            $state['done'] = true;
-        }
-        update_option(self::RATING, $state, false);
         ?>
-        <div class="notice notice-info is-dismissible caravel-pay-rating">
+        <div class="notice notice-info is-dismissible caravel-pay-rating" data-dismiss-url="<?php echo esc_url(self::dismiss_url()); ?>">
             <p><strong><?php esc_html_e('Is Caravel Pay working for your store?', 'caravel-pay'); ?></strong>
                 <?php
                 // A lower bound: a store that updated from 1.2.14 or older had at most 10 orders per checkout choice counted.
@@ -306,13 +303,22 @@ final class Caravel_Pay_Onboarding {
             </p>
             <p class="caravel-pay-rating__actions">
                 <a class="button button-primary caravel-pay-rating__review" href="<?php echo esc_url(self::choice_url('review', $where)); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e('Write a review on WordPress.org', 'caravel-pay'); ?></a>
-                <?php if ($state['shown'] < self::RATING_MAX) : ?>
+                <?php if ($state['shown'] + 1 < self::RATING_MAX) : ?>
                     <a class="button" href="<?php echo esc_url(self::choice_url('later', $where)); ?>"><?php esc_html_e('Not now', 'caravel-pay'); ?></a>
                 <?php endif; ?>
                 <a class="button-link" href="<?php echo esc_url(self::choice_url('never', $where)); ?>"><?php esc_html_e('Don\'t ask again', 'caravel-pay'); ?></a>
             </p>
         </div>
         <?php
+    }
+
+    /**
+     * Nonce-protected AJAX endpoint called when the merchant clicks WordPress's native dismiss button on the notice.
+     *
+     * @return string
+     */
+    private static function dismiss_url() {
+        return wp_nonce_url(admin_url('admin-ajax.php?action=' . self::ACTION . '&choice=later'), self::ACTION);
     }
 
     /**
@@ -354,8 +360,32 @@ final class Caravel_Pay_Onboarding {
     }
 
     /**
-     * admin-post: the answer to the review request. "review" opens the review page, "later" asks once more after 30 days
-     * (if it hasn't been asked twice yet), "never" stops it. "later" and "never" return to the screen it was shown on.
+     * Record an explicit merchant action on the review request.
+     *
+     * @param string $choice review, later or never.
+     * @return array{shown:int,last:int,done:bool}
+     */
+    private static function apply_choice($choice) {
+        $state = self::rating_state();
+        if ('later' === $choice) {
+            $state['shown']++;
+            $state['last'] = time();
+            if ($state['shown'] >= self::RATING_MAX) {
+                $state['done'] = true;
+            }
+        } elseif ('review' === $choice || 'never' === $choice) {
+            $state['done'] = true;
+        } else {
+            return $state;
+        }
+        update_option(self::RATING, $state, false);
+        return $state;
+    }
+
+    /**
+     * admin-post: the answer to the review request. "review" opens the review page and finishes it, "later" snoozes it
+     * for 30 days (at most RATING_MAX times, then finishes it), "never" finishes it. "later" and "never" return to the
+     * screen it was shown on.
      */
     public static function handle() {
         if (!current_user_can('manage_woocommerce')) {
@@ -363,12 +393,7 @@ final class Caravel_Pay_Onboarding {
         }
         check_admin_referer(self::ACTION);
         $choice = isset($_GET['choice']) ? sanitize_key(wp_unslash($_GET['choice'])) : '';
-        $state = self::rating_state();
-        $state['done'] = 'later' === $choice ? $state['done'] : true;
-        if ('later' === $choice) {
-            $state['last'] = time();
-        }
-        update_option(self::RATING, $state, false);
+        self::apply_choice($choice);
         if ('review' === $choice) {
             add_filter('allowed_redirect_hosts', array(__CLASS__, 'allow_review_host'));
             wp_safe_redirect(self::REVIEW_URL);
@@ -376,6 +401,25 @@ final class Caravel_Pay_Onboarding {
         }
         wp_safe_redirect(self::back_url());
         exit;
+    }
+
+    /**
+     * wp_ajax_caravel_pay_rating (1.2.17): lightweight nonce-verified handler for WordPress's native notice dismiss
+     * button (snoozes like "Not now", max RATING_MAX times).
+     */
+    public static function handle_ajax() {
+        if (!current_user_can('manage_woocommerce')) {
+            wp_send_json_error(array('message' => __('You are not allowed to do this.', 'caravel-pay')), 403);
+        }
+        check_ajax_referer(self::ACTION, '_wpnonce');
+        $choice = isset($_GET['choice']) ? sanitize_key(wp_unslash($_GET['choice'])) : 'later';
+        if ('' === $choice) {
+            $choice = 'later';
+        }
+        if (!in_array($choice, array('later', 'never', 'review'), true)) {
+            wp_send_json_error(array('message' => __('Invalid Caravel Pay request.', 'caravel-pay')), 400);
+        }
+        wp_send_json_success(self::apply_choice($choice));
     }
 
     /**

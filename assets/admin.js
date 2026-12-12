@@ -3,6 +3,7 @@
  * settings (one of the plugins the import reads) into the Payout wallet field.
  * Nothing is saved until the merchant clicks Save.
  * 1.2.15: hides the review request once its review link is clicked.
+ * 1.2.17: persists WordPress's native notice dismiss button via the nonce-verified AJAX snooze URL.
  */
 (function () {
   'use strict';
@@ -24,5 +25,13 @@
     if (notice) {
       window.setTimeout(function () { notice.style.display = 'none'; }, 0);
     }
+  });
+  // 1.2.17: closing the review notice via WordPress's native dismiss button records a snooze ("Not now").
+  document.addEventListener('click', function (event) {
+    var button = event.target && event.target.closest ? event.target.closest('.caravel-pay-rating .notice-dismiss') : null;
+    var notice = button && button.closest ? button.closest('.caravel-pay-rating') : null;
+    var url = notice ? notice.getAttribute('data-dismiss-url') : '';
+    if (!url || !window.fetch) return;
+    window.fetch(url, { method: 'GET', credentials: 'same-origin', keepalive: true }).catch(function () {});
   });
 })();
