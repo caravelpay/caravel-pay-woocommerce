@@ -161,6 +161,13 @@ final class Caravel_Pay_REST {
             return self::reply(array('received' => true, 'duplicate' => true), 200);
         }
         $order_id = Caravel_Pay_Orders::find_order_id($checkout_id);
+        if (!$order_id && 'checkout.paid' === $type) {
+            // 1.2.18: a paid checkout that matches no order here is never acknowledged. 422 (signed and well formed, but
+            // nothing here to apply it to) and the event is not remembered, so Caravel Pay retries it for 24 hours, its
+            // webhook state shows the failure, and a retry completes the order if it shows up meanwhile.
+            Caravel_Pay_Log::error($label . ': paid, but no single order on this store uses this checkout; answered 422 so Caravel Pay retries it and shows the delivery as failed.');
+            return self::reply(array('error' => 'order_not_found'), 422);
+        }
         if (!$order_id) {
             Caravel_Pay_Log::warning($label . ': no order uses this checkout; acknowledged without changes.');
             Caravel_Pay_Events::remember($event_id);

@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Caravel Pay – Card to Crypto Payment Gateway with USDC Payouts for WooCommerce 1.2.16\n"
+"Project-Id-Version: Caravel Pay – Card to Crypto Payment Gateway with USDC Payouts for WooCommerce 1.2.18\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/caravel-pay/\n"
 "Last-Translator: Caravel Pay\n"
 "Language-Team: French (France)\n"
@@ -11,8 +11,8 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
-"POT-Creation-Date: 2026-12-09T13:49:15+00:00\n"
-"PO-Revision-Date: 2026-12-09 00:00+0000\n"
+"POT-Creation-Date: 2026-12-15T12:00:00+00:00\n"
+"PO-Revision-Date: 2026-12-15 00:00+0000\n"
 "X-Domain: caravel-pay\n"
 
 #. Plugin Name of the plugin
@@ -456,8 +456,8 @@ msgid "Buyer pays everything: the 2% Caravel fee is added to your buyer's total 
 msgstr "Le client paie tout : les frais Caravel de 2 % sont eux aussi ajoutés au total de votre client, vous recevez donc la totalité du montant de la commande."
 
 #: includes/class-caravel-pay-gateway.php:162
-msgid "Buyers are told at checkout and on the payment page. Card surcharges are restricted in some countries (for example on consumer cards in the EU and the UK): check your local rules before passing fees on."
-msgstr "Vos clients en sont informés à la validation de commande et sur la page de paiement. Les surcoûts sur les paiements par carte sont restreints dans certains pays (par exemple pour les cartes de particuliers dans l’UE et au Royaume-Uni) : vérifiez les règles qui s’appliquent chez vous avant de répercuter des frais."
+msgid "Buyers are told at checkout and on the payment page."
+msgstr "Vos clients en sont informés à la validation de commande et sur la page de paiement."
 
 #: includes/class-caravel-pay-gateway.php:167
 msgid "Ethereum payouts"

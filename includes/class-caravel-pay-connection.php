@@ -33,6 +33,11 @@ final class Caravel_Pay_Connection {
     const STATE_RETRY = 120;
 
     const STATUSES = array('active', 'pending_review', 'paused');
+    /**
+     * 1.2.18: the optional `ref` of POST /v1/connect, "where you found Caravel Pay". One fixed value: this zip is the
+     * WordPress.org release (caravelpay.app and GitHub carry the same file). Only a store's first connect stores it.
+     */
+    const FOUND_REF = 'wporg';
 
     /**
      * The current merchant id ('' when not connected).
@@ -202,8 +207,14 @@ final class Caravel_Pay_Connection {
         if (is_string($email) && is_email($email)) {
             $payload['email'] = $email;
         }
+        $payload['ref'] = self::FOUND_REF;
         Caravel_Pay_Log::info('Connecting this store to Caravel Pay (' . $payload['site_url'] . ', payout wallet ' . $wallet . ').');
         $response = Caravel_Pay_API::connect($payload);
+        if (is_wp_error($response) && 400 === Caravel_Pay_API::error_status($response) && 'ref' === self::error_param($response)) {
+            // An API from before the found-via tag refuses the unknown field: the store connects without it, never fails over it.
+            unset($payload['ref']);
+            $response = Caravel_Pay_API::connect($payload);
+        }
         if (is_wp_error($response)) {
             return self::fail($response, $wallet);
         }
@@ -244,6 +255,17 @@ final class Caravel_Pay_Connection {
         $old_secret = '';
         Caravel_Pay_Log::info('Connected to Caravel Pay as ' . $merchant_id . ' (status ' . $status . ')' . ('' !== $old_merchant && $old_merchant !== $merchant_id ? '; ' . $old_merchant . ' stays valid for open checkouts for 7 days.' : '.'));
         return array('merchant_id' => $merchant_id, 'status' => $status, 'fee_rate' => $fee_rate);
+    }
+
+    /**
+     * The `param` of an API error ('' when none).
+     *
+     * @param WP_Error $error Error.
+     * @return string
+     */
+    private static function error_param($error) {
+        $data = $error->get_error_data();
+        return is_array($data) && isset($data['param']) ? (string) $data['param'] : '';
     }
 
     /**

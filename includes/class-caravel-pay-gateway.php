@@ -159,7 +159,7 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
                 'description' => __('Seller pays everything: your buyer pays the order total, and the card provider\'s fee and the 2% Caravel fee come off what you receive.', 'caravel-pay')
                     . ' ' . __('Split: the card provider\'s fee is added to your buyer\'s total, and you pay the 2% Caravel fee.', 'caravel-pay')
                     . ' ' . __('Buyer pays everything: the 2% Caravel fee is added to your buyer\'s total too, so you receive the full order total.', 'caravel-pay')
-                    . ' ' . __('Buyers are told at checkout and on the payment page. Card surcharges are restricted in some countries (for example on consumer cards in the EU and the UK): check your local rules before passing fees on.', 'caravel-pay'),
+                    . ' ' . __('Buyers are told at checkout and on the payment page.', 'caravel-pay'),
             ),
             // 1.2.8: card providers that pay in USDT or ETH on Ethereum. On by default, also for stores that update; see
             // Caravel_Pay_Ethereum_Payouts for when it is sent to Caravel Pay.

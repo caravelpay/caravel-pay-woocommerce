@@ -3,7 +3,7 @@
  * Plugin Name:          Caravel Pay – Card to Crypto Payment Gateway with USDC Payouts for WooCommerce
  * Plugin URI:           https://caravelpay.app/docs/woocommerce
  * Description:          Card payments for high-risk stores: buyers pay by card, Apple Pay or Google Pay, you get USDC in your own wallet. No application. 2% Caravel fee.
- * Version:              1.2.17
+ * Version:              1.2.18
  * Requires at least:    6.6
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -23,7 +23,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CARAVEL_PAY_VERSION', '1.2.17');
+define('CARAVEL_PAY_VERSION', '1.2.18');
 define('CARAVEL_PAY_FILE', __FILE__);
 define('CARAVEL_PAY_DIR', plugin_dir_path(__FILE__));
 
@@ -45,7 +45,7 @@ require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-ethereum-payouts.php'
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-test.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-onboarding.php';
 
-// 1.2.16/1.2.17: translations bundled in languages/ (fr_FR, de_DE, es_ES). WordPress's own just-in-time loader reads
+// 1.2.16-1.2.18: translations bundled in languages/ (fr_FR, de_DE, es_ES; 1.2.18: nl_NL). WordPress's own just-in-time loader reads
 // them the first time a string is needed (after init) and again after a locale switch; a WordPress.org language pack
 // for the same locale, when there is one, is found first and wins.
 add_filter('lang_dir_for_domain', 'caravel_pay_bundled_languages', 10, 3);

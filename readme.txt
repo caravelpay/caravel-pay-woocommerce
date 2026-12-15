@@ -1,14 +1,14 @@
 === Caravel Pay – Card to Crypto Payment Gateway with USDC Payouts for WooCommerce ===
 Contributors: caravelpay
-Tags: high risk, card to crypto, fiat to crypto, usdc, payment gateway
+Tags: high risk, card to crypto, fiat to crypto, usdc, instant payouts
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.17
+Stable tag: 1.2.18
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-High-risk WooCommerce payment gateway with instant USDC payouts: take cards, Apple Pay, Google Pay, PayPal, Venmo & Cash App. 2% Caravel fee.
+High-risk payment gateway with normally instant approval, no application. Cards, Apple Pay, PayPal & Cash App, paid out in USDC. 2% Caravel fee.
 
 == Description ==
 
@@ -18,18 +18,18 @@ Built for lawful high-risk stores (nicotine vape/e-liquid, IPTV, digital goods, 
 
 * **No merchant account, application or approval wait.** No Caravel account or dashboard. Paste your Polygon wallet and save: normally ready at once.
 * **Instant USDC payouts per order**, once confirmed on-chain. No payout schedule, rolling reserve or withdrawal step.
-* **Hosted PayPal, Venmo & Cash App on by default.** Hosted PayPal (US & 24 EU $35+, UK $7+), hosted Venmo (US $35+) and US Cash App (ex-NY $1.00+, no card provider fee) settle in USDC on Polygon.
+* **Hosted PayPal, Venmo & Cash App on by default.** Hosted PayPal (US $42+, 24 EU $75+, UK $7+), hosted Venmo (US $42+) and US Cash App (ex-NY $1.00+, no card provider fee) settle in USDC on Polygon.
 * **Multi-provider card & regional routes.** Card, Apple Pay and Google Pay via MoonPay, Ramp Network, Rampnow, Topper, Mercuryo, Swapped, Stripe, Transak, Banxa and Coinbase — plus EU Revolut, EUR Open Banking and Interac e-Transfer.
 * **No chargebacks reaching your wallet.** Final on-chain payouts; card disputes stay between buyer, bank and card provider.
 * **Buyers need no crypto.** Shoppers use everyday methods; providers may ask to confirm identity, usually only once.
 * **Automatic order updates** via signed webhooks: Processing (Completed for virtual/downloadable), Failed (underpaid), On hold (review), Cancelled (expired), with payout tx link in order notes.
-* **Classic checkout, Checkout block & HPOS.** English, French, German and Spanish translations bundled.
+* **Classic checkout, Checkout block & HPOS.** English, Dutch, French, German and Spanish translations bundled.
 * **Test mode & 27 store currencies:** simulate checkout and signed webhooks; non-USD stores convert at checkout with zero Caravel margin.
-* **Optional extras:** guided US PayPal/Venmo PYUSD on Ethereum ($25+, no card provider fee), dedicated EU Revolut button, and "Who pays the fees" (check local surcharging rules).
+* **Optional extras:** guided US PayPal/Venmo PYUSD on Ethereum ($25+, no card provider fee), dedicated EU Revolut button, and "Who pays the fees".
 
 = Moving from another card-to-crypto gateway? =
 
-The settings page includes a **read-only importer** for the PayGate plugin and other supported card-to-crypto plugins. Copy your checkout title, description and icon and reuse a saved Polygon wallet in one click; the other plugin is only read, never changed, so both can run side by side while testing.
+The settings page includes a **read-only importer** for your current card plugin's settings, if it is a supported card-to-crypto plugin. Copy your checkout title, description and icon and reuse a saved Polygon wallet in one click; the other plugin is only read, never changed, so both can run side by side while testing.
 
 = What it costs =
 
@@ -45,7 +45,7 @@ Visa, Mastercard, Apple Pay, Google Pay, PayPal, Venmo, Cash App and third-party
 
 This plugin connects to the Caravel Pay API (https://api.caravelpay.app), a service run by Caravel Pay, to create and confirm payments. It is required: the plugin can't take payments without it. Data is sent only at these moments:
 
-* **First save, wallet change, or Reconnect**: site address, payout wallet, WordPress admin email (operational notices only, never a login), platform ("woocommerce") and plugin version. Caravel Pay returns a merchant ID and secret stored in your database and never displayed.
+* **First save, wallet change, or Reconnect**: site address, payout wallet, WordPress admin email (operational notices only, never a login), platform ("woocommerce"), plugin version and a fixed source tag ("wporg"). Caravel Pay returns a merchant ID and secret stored in your database and never displayed.
 * **Settings page**, and at most every 10 minutes at checkout: signed connection-status request (merchant ID only).
 * **Non-USD checkout**, at most every 10 minutes: signed exchange-rate request (merchant ID and store currency code only).
 * **Order placement**: order reference, total, currency, buyer billing email (to prefill checkout), return/cancel/webhook URLs, plus non-default fee mode, buffer and Test mode. Buyers redirect to https://pay.caravelpay.app; card details never touch your site.
@@ -59,7 +59,7 @@ No other data is sent, and no external code is loaded.
 == Installation ==
 
 1. Install and activate (WooCommerce required).
-2. Open WooCommerce › Settings › Payments › Caravel Pay. Optional: click Import if switching from the PayGate plugin or another supported card-to-crypto plugin.
+2. Open WooCommerce › Settings › Payments › Caravel Pay. Optional: click Import to copy your current card plugin's settings (supported card-to-crypto plugins).
 3. Tick Enable, paste your Polygon payout wallet and save (status shows Connected). Optional: run a Test mode order.
 
 == Frequently Asked Questions ==
@@ -74,13 +74,13 @@ No merchant account, application or login. Saving your Polygon wallet connects y
 Yes. Each paid order settles automatically to your Polygon wallet as soon as payment confirms on-chain — no payout schedule, rolling reserve or withdrawal minimum.
 
 = Can buyers pay with PayPal, Venmo or Cash App? =
-Yes, all three are live by default: hosted PayPal (US & 24 EU $35+, UK $7+), hosted Venmo (US $35+) and US Cash App (ex-NY $1.00+, no card provider fee), settling in USDC on Polygon. US stores can also opt into guided PYUSD on Ethereum ($25+).
+Yes, all three are live by default: hosted PayPal (US $42+, 24 EU $75+, UK $7+), hosted Venmo (US $42+) and US Cash App (ex-NY $1.00+, no card provider fee), settling in USDC on Polygon. US stores can also opt into guided PYUSD on Ethereum ($25+).
 
-= Can I switch from PayGate or another card-to-crypto plugin? =
-Yes. The built-in read-only importer detects the PayGate plugin and other supported card-to-crypto plugins, copies checkout text/icon and shows a saved wallet without changing the other plugin.
+= Can I switch from another card-to-crypto plugin? =
+Yes. The built-in read-only importer detects supported card-to-crypto plugins, copies your current card plugin's checkout text/icon and shows a saved wallet without changing the other plugin.
 
 = How do I test? =
-Tick Test mode (visible to logged-in shop managers only) to simulate paid, underpaid, late or expired orders via signed webhooks. For a real card test, use $35+ so all card providers plus US hosted PayPal/Venmo appear.
+Tick Test mode (visible to logged-in shop managers only) to simulate paid, underpaid, late or expired orders via signed webhooks. For a real card test, use $45+ so all card providers plus US hosted PayPal/Venmo appear.
 
 = Are there chargebacks? =
 No. On-chain payouts to your wallet are final. Card disputes stay between the buyer, bank and card provider. Refunds are yours to send from your wallet.
@@ -93,30 +93,28 @@ For Pending payment, allow POST to /wp-json/caravel-pay/v1/webhook in firewalls/
 
 == Screenshots ==
 
-1. Settings: paste your Polygon wallet and save (or import from PayGate and other supported plugins).
+1. Settings: paste your Polygon wallet and save (or import your current card plugin's settings).
 2. Caravel Pay at checkout, in the Checkout block.
 3. Order-received page updates automatically when payment confirms.
 4. Paid order note with payout amount and transaction link.
 
 == Changelog ==
 
+= 1.2.18 =
+* New: Dutch (nl_NL) translation bundled.
+* Improved: a paid notice matching no order is answered with an error and logged, so Caravel Pay retries it and shows the delivery as failed.
+* Improved: connecting sends a fixed source tag ("wporg").
+* Shorter "Who pays the fees" help; current hosted PayPal and Venmo minimums.
+
 = 1.2.17 =
 * New: German (de_DE) and Spanish (es_ES) translations bundled alongside French (fr_FR), checkout title included.
 * Improved: review request never burns its display limit on passive admin page views — state updates only on explicit action or native dismiss (30-day snooze, max 2).
 * Improved: review request triggers after 3 paid orders and 3 days, or 5 paid orders.
 
-= 1.2.16 =
-* New: French translation of the plugin, the checkout title included.
-* Review request can also show on the Orders list or a paid order.
-* The settings import reads more plugins.
-
-= 1.2.15 =
-* New: help before your first paid order, and review request on the settings page; site-check webhooks no longer logged.
-
-= 1.0.0 to 1.2.14 =
-* Test mode, fees, currencies, PayPal, Venmo, Revolut, ETH payouts, underpaid orders, legacy order storage.
+= 1.0.0 to 1.2.16 =
+* Test mode, fees, currencies, PayPal, Venmo, Revolut, ETH payouts, underpaid orders, legacy order storage, first-order help, French translation, settings import.
 
 == Upgrade Notice ==
 
-= 1.2.17 =
-Bundled German and Spanish translations, plus an improved review notice that never dismisses itself on passive admin views.
+= 1.2.18 =
+Dutch translation bundled. Paid notices that match no order are now logged and retried instead of being accepted silently.
