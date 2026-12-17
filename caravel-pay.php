@@ -3,7 +3,7 @@
  * Plugin Name:          Caravel Pay – Card to Crypto Payment Gateway with USDC Payouts for WooCommerce
  * Plugin URI:           https://caravelpay.app/docs/woocommerce
  * Description:          Card payments for high-risk stores: buyers pay by card, Apple Pay or Google Pay, you get USDC in your own wallet. No application. 2% Caravel fee.
- * Version:              1.2.18
+ * Version:              1.2.20
  * Requires at least:    6.6
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -23,7 +23,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CARAVEL_PAY_VERSION', '1.2.18');
+define('CARAVEL_PAY_VERSION', '1.2.20');
 define('CARAVEL_PAY_FILE', __FILE__);
 define('CARAVEL_PAY_DIR', plugin_dir_path(__FILE__));
 

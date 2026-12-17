@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Caravel Pay – Card to Crypto Payment Gateway with USDC Payouts for WooCommerce 1.2.18\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/caravel-pay/\n"
+"Project-Id-Version: Caravel Pay – Card to Crypto Payment Gateway with USDC Payouts for WooCommerce 1.2.20\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/work\n"
 "Last-Translator: Caravel Pay\n"
 "Language-Team: Caravel Pay\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-15T12:00:00+00:00\n"
+"POT-Creation-Date: 2026-12-17T11:44:19+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: caravel-pay\n"
@@ -40,7 +40,7 @@ msgstr ""
 msgid "https://caravelpay.app"
 msgstr ""
 
-#: caravel-pay.php:199
+#: caravel-pay.php:200
 #: includes/class-caravel-pay-test.php:244
 msgid "Settings"
 msgstr ""
@@ -50,6 +50,7 @@ msgid "This store is not connected to Caravel Pay yet."
 msgstr ""
 
 #: includes/class-caravel-pay-api.php:98
+#: includes/class-caravel-pay-onboarding.php:420
 msgid "Invalid Caravel Pay request."
 msgstr ""
 
@@ -59,7 +60,7 @@ msgid "The Caravel Pay request could not be encoded."
 msgstr ""
 
 #: includes/class-caravel-pay-api.php:139
-#: includes/class-caravel-pay-connection.php:193
+#: includes/class-caravel-pay-connection.php:198
 msgid "The Caravel Pay API address is not valid."
 msgstr ""
 
@@ -132,7 +133,7 @@ msgstr ""
 #: includes/class-caravel-pay-checkout.php:165
 #: includes/class-caravel-pay-checkout.php:170
 #: includes/class-caravel-pay-checkout.php:175
-#: includes/class-caravel-pay-connection.php:215
+#: includes/class-caravel-pay-connection.php:226
 msgid "Caravel Pay returned an unexpected answer. Please try again."
 msgstr ""
 
@@ -159,119 +160,119 @@ msgstr ""
 msgid "This payment method is not set up correctly. Please choose another one or contact the store."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:190
+#: includes/class-caravel-pay-connection.php:195
 msgid "Enter a Polygon address that starts with 0x."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:304
+#: includes/class-caravel-pay-connection.php:326
 msgid "Caravel Pay returned an unexpected answer."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:375
+#: includes/class-caravel-pay-connection.php:397
 msgid "Setup needed"
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:375
+#: includes/class-caravel-pay-connection.php:397
 msgid "Paste your payout wallet and save to connect. Until then Caravel Pay isn't shown at checkout."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:377
-#: includes/class-caravel-pay-connection.php:387
+#: includes/class-caravel-pay-connection.php:399
+#: includes/class-caravel-pay-connection.php:409
 msgid "Not connected"
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:390
+#: includes/class-caravel-pay-connection.php:412
 msgid "no reason was given"
 msgstr ""
 
 #. translators: %s: reason
-#: includes/class-caravel-pay-connection.php:392
+#: includes/class-caravel-pay-connection.php:414
 msgid "Paused"
 msgstr ""
 
 #. translators: %s: reason
-#: includes/class-caravel-pay-connection.php:392
+#: includes/class-caravel-pay-connection.php:414
 #, php-format
 msgid "New checkouts are paused: %s."
 msgstr ""
 
 #. translators: %s: reason
-#: includes/class-caravel-pay-connection.php:392
+#: includes/class-caravel-pay-connection.php:414
 msgid "Caravel Pay is hidden at checkout. Open checkouts and payouts still finish. Email hello@caravelpay.app with your store URL if you have questions."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:395
+#: includes/class-caravel-pay-connection.php:417
 msgid "Waiting for approval"
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:395
-#: includes/class-caravel-pay-gateway.php:380
+#: includes/class-caravel-pay-connection.php:417
+#: includes/class-caravel-pay-gateway.php:345
 msgid "Caravel Pay is reviewing this store. It stays hidden at checkout until it is approved."
 msgstr ""
 
 #. translators: 1: wallet address, 2: fee rate, 3: merchant id
-#: includes/class-caravel-pay-connection.php:398
+#: includes/class-caravel-pay-connection.php:420
 #, php-format
 msgid "Payouts go to %1$s, minus the %2$s Caravel fee. Merchant ID %3$s."
 msgstr ""
 
 #. translators: 1: new wallet, 2: error, 3: what to do
-#: includes/class-caravel-pay-connection.php:403
+#: includes/class-caravel-pay-connection.php:425
 #, php-format
 msgid "The new wallet %1$s is not connected yet: %2$s. Payouts still go to the wallet above. %3$s"
 msgstr ""
 
 #. translators: 1: error, 2: what to do
-#: includes/class-caravel-pay-connection.php:406
+#: includes/class-caravel-pay-connection.php:428
 #, php-format
 msgid "The last reconnect failed: %1$s. The existing connection keeps working. %2$s"
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:408
+#: includes/class-caravel-pay-connection.php:430
 msgid "The status could not be refreshed just now; this is the last known status."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:410
+#: includes/class-caravel-pay-connection.php:432
 msgid "Connected"
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:411
+#: includes/class-caravel-pay-connection.php:433
 msgid "Most payouts arrive as USDC on Polygon. Some routes pay out POL (for example Revolut in Europe), and ETH or USDT on Ethereum if you allow Ethereum payouts."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:433
+#: includes/class-caravel-pay-connection.php:455
 msgid "Your site address (WordPress › Settings › General) must be a public https:// address."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:435
+#: includes/class-caravel-pay-connection.php:457
 msgid "Too many connection attempts. Wait a few minutes, then click Reconnect."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:439
+#: includes/class-caravel-pay-connection.php:461
 msgid "Caravel Pay could not be reached just now. Check that your server can make outgoing HTTPS requests, then click Reconnect."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:442
+#: includes/class-caravel-pay-connection.php:464
 msgid "Caravel Pay did not accept this store's saved credentials. Click Reconnect to get new ones."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:444
+#: includes/class-caravel-pay-connection.php:466
 msgid "Your server clock is more than 5 minutes off. Sync it with NTP, then reload this page."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:446
+#: includes/class-caravel-pay-connection.php:468
 msgid "The CARAVEL_PAY_API_BASE setting must be an https:// address with no path."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:448
+#: includes/class-caravel-pay-connection.php:470
 msgid "This payout wallet can't be connected right now. Use another wallet, or email hello@caravelpay.app with your store URL."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:451
+#: includes/class-caravel-pay-connection.php:473
 msgid "Check the payout wallet: use a wallet you control, not an exchange deposit address or a contract. Then save again."
 msgstr ""
 
-#: includes/class-caravel-pay-connection.php:453
+#: includes/class-caravel-pay-connection.php:475
 msgid "Check the payout wallet, then click Reconnect. If it keeps failing, email hello@caravelpay.app with your store URL."
 msgstr ""
 
@@ -374,312 +375,260 @@ msgstr ""
 msgid "Card, Apple Pay and Google Pay. Each payment is sent to your own Polygon wallet, minus the 2% Caravel fee."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:29
+#: includes/class-caravel-pay-gateway.php:28
+msgid "Hosted PayPal and Venmo are on by default for eligible orders. No extra setup is needed. Payouts arrive in USDC on Polygon."
+msgstr ""
+
+#: includes/class-caravel-pay-gateway.php:30
 msgid "Setup needed: paste your payout wallet."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:46
+#: includes/class-caravel-pay-gateway.php:47
 msgid "Card, Apple Pay or Google Pay"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:115
+#: includes/class-caravel-pay-gateway.php:116
 #: includes/class-caravel-pay-revolut-gateway.php:48
 msgid "Enable"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:117
+#: includes/class-caravel-pay-gateway.php:118
 msgid "Show Caravel Pay at checkout"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:121
+#: includes/class-caravel-pay-gateway.php:122
 msgid "Payout wallet"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:125
+#: includes/class-caravel-pay-gateway.php:126
 msgid "Your Polygon address, starting with 0x. Use a wallet you control, not an exchange deposit address or a contract. Check it twice: payouts can't be reversed. Saving a different wallet reconnects your store; orders already started keep the previous one."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:126
+#: includes/class-caravel-pay-gateway.php:127
 msgid "Saving connects your store to Caravel Pay and sends your site address, this wallet and your site's admin email address (for operational notices only)."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:130
+#: includes/class-caravel-pay-gateway.php:131
 #: includes/class-caravel-pay-revolut-gateway.php:54
 msgid "Title"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:133
+#: includes/class-caravel-pay-gateway.php:134
 #: includes/class-caravel-pay-revolut-gateway.php:57
 msgid "What buyers see at checkout."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:136
+#: includes/class-caravel-pay-gateway.php:137
 #: includes/class-caravel-pay-revolut-gateway.php:60
 msgid "Description"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:139
+#: includes/class-caravel-pay-gateway.php:140
 msgid "Optional short line under the title."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:142
+#: includes/class-caravel-pay-gateway.php:143
 msgid "Checkout logos"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:146
+#: includes/class-caravel-pay-gateway.php:147
 msgid "Shown next to the title, fading into each other in one small box. Buyers whose device asks for less motion see the Visa and Mastercard logos side by side."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:147
+#: includes/class-caravel-pay-gateway.php:148
 msgid "An imported icon is shown instead while one is set."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:150
+#: includes/class-caravel-pay-gateway.php:151
 msgid "Icon"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:155
+#: includes/class-caravel-pay-gateway.php:156
 msgid "Who pays the fees"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:159
+#: includes/class-caravel-pay-gateway.php:160
 msgid "Seller pays everything: your buyer pays the order total, and the card provider's fee and the 2% Caravel fee come off what you receive."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:160
+#: includes/class-caravel-pay-gateway.php:161
 msgid "Split: the card provider's fee is added to your buyer's total, and you pay the 2% Caravel fee."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:161
+#: includes/class-caravel-pay-gateway.php:162
 msgid "Buyer pays everything: the 2% Caravel fee is added to your buyer's total too, so you receive the full order total."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:162
+#: includes/class-caravel-pay-gateway.php:163
 msgid "Buyers are told at checkout and on the payment page."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:167
+#: includes/class-caravel-pay-gateway.php:168
 msgid "Ethereum payouts"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:169
+#: includes/class-caravel-pay-gateway.php:170
 msgid "Allow Ethereum payouts"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:171
+#: includes/class-caravel-pay-gateway.php:172
 msgid "Some card providers pay in ETH or USDT on Ethereum instead of USDC on Polygon. With this on, those payments are paid out on Ethereum to the same wallet address, in the coin that arrived. Use a wallet you control, not an exchange deposit address or a contract. Untick to accept Polygon only."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:175
-msgid "PayPal and Venmo (US buyers)"
-msgstr ""
-
-#: includes/class-caravel-pay-gateway.php:177
-msgid "Let US buyers pay from PayPal or Venmo. I accept PYUSD on Ethereum for those orders."
-msgstr ""
-
-#: includes/class-caravel-pay-gateway.php:179
-msgid "Read this before you turn it on:"
-msgstr ""
-
-#: includes/class-caravel-pay-gateway.php:180
-msgid "For orders paid with PayPal or Venmo you are paid in PYUSD (PayPal USD) on the Ethereum network, not in USDC on Polygon, minus the 2% Caravel fee. Caravel never swaps or bridges it."
-msgstr ""
-
-#: includes/class-caravel-pay-gateway.php:181
-msgid "Use a wallet you control, not an exchange deposit address or a contract. It must accept ERC-20 tokens on Ethereum."
-msgstr ""
-
-#: includes/class-caravel-pay-gateway.php:182
-msgid "Orders from 25 US dollars. New orders only: orders already started keep their settings."
-msgstr ""
-
-#: includes/class-caravel-pay-gateway.php:183
-msgid "If it cannot be turned on for your store, saving tells you and leaves it off."
-msgstr ""
-
-#: includes/class-caravel-pay-gateway.php:186
-msgid "Ethereum payout address for PYUSD"
-msgstr ""
-
-#: includes/class-caravel-pay-gateway.php:189
-msgid "Empty: your payout wallet above"
-msgstr ""
-
-#: includes/class-caravel-pay-gateway.php:190
-msgid "Leave empty to receive PYUSD at your payout wallet above (the same 0x address, on Ethereum). Checked like your payout wallet: no exchange or contract address."
-msgstr ""
-
-#: includes/class-caravel-pay-gateway.php:195
+#: includes/class-caravel-pay-gateway.php:176
 msgid "Test mode"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:197
+#: includes/class-caravel-pay-gateway.php:178
 msgid "Create test checkouts (no real payment)"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:199
+#: includes/class-caravel-pay-gateway.php:180
 msgid "Test checkouts show a test panel instead of payment options: pick pay in full, pay part, pay after expiry or let it expire, and your store gets the same signed webhooks, marked as test. Nothing is charged and no money moves."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:200
+#: includes/class-caravel-pay-gateway.php:181
 msgid "While this is on, only logged-in shop managers see Caravel Pay at checkout, and test orders are put on hold with a \"TEST — not paid\" note instead of being completed. Turn it off before taking real orders."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:203
+#: includes/class-caravel-pay-gateway.php:184
 msgid "Exchange-rate buffer (%)"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:207
+#: includes/class-caravel-pay-gateway.php:188
 msgid "Only for stores that don't price in US dollars. Buyers are charged in US dollars at the exchange rate of the moment they check out, and you are paid in USDC."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:208
+#: includes/class-caravel-pay-gateway.php:189
 msgid "A buffer adds a margin to the converted amount, to cover exchange-rate movement until you convert your USDC. 0 to 5. Leave it at 0 to charge the plain converted amount."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:276
+#: includes/class-caravel-pay-gateway.php:257
 msgid "Remove the imported icon and use the checkout logos above"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:318
+#: includes/class-caravel-pay-gateway.php:299
 msgid "The payout wallet must be a Polygon address: 0x followed by 40 hexadecimal characters. The previous wallet was kept."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:349
+#: includes/class-caravel-pay-gateway.php:330
 msgid "Enter your payout wallet to connect. Caravel Pay stays hidden at checkout without one."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:364
-msgid "PayPal and Venmo are still on for new orders, with the Ethereum payout address saved before."
-msgstr ""
-
 #. translators: %s: wallet
-#: includes/class-caravel-pay-gateway.php:373
+#: includes/class-caravel-pay-gateway.php:338
 #, php-format
 msgid "Payout wallet changed. Payouts for new orders go to %s; orders already started keep the previous wallet."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:375
+#: includes/class-caravel-pay-gateway.php:340
 msgid "Your store is connected to Caravel Pay."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:377
+#: includes/class-caravel-pay-gateway.php:342
 msgid "Reconnected to Caravel Pay. New credentials were saved."
 msgstr ""
 
 #. translators: 1: error, 2: hint
-#: includes/class-caravel-pay-gateway.php:387
+#: includes/class-caravel-pay-gateway.php:352
 #, php-format
 msgid "The new payout wallet was not connected: %1$s Payouts still go to the previous wallet. %2$s"
 msgstr ""
 
 #. translators: 1: error, 2: hint
-#: includes/class-caravel-pay-gateway.php:390
+#: includes/class-caravel-pay-gateway.php:355
 #, php-format
 msgid "Could not connect to Caravel Pay: %1$s %2$s"
 msgstr ""
 
-#. translators: %s: error
-#: includes/class-caravel-pay-gateway.php:457
-#, php-format
-msgid "PayPal and Venmo setting not saved: %s"
-msgstr ""
-
-#. translators: %s: Ethereum address
-#: includes/class-caravel-pay-gateway.php:463
-#, php-format
-msgid "PayPal and Venmo are on for new orders. PYUSD is paid on Ethereum to %s."
-msgstr ""
-
-#: includes/class-caravel-pay-gateway.php:576
+#: includes/class-caravel-pay-gateway.php:473
 #: includes/class-caravel-pay-revolut-gateway.php:209
 msgid "This order could not be found."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:599
+#: includes/class-caravel-pay-gateway.php:496
 #: includes/class-caravel-pay-revolut-gateway.php:233
 msgid "Return to payments"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:621
+#: includes/class-caravel-pay-gateway.php:518
 msgid "Reconnect"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:622
+#: includes/class-caravel-pay-gateway.php:519
 msgid "Saves the settings and asks Caravel Pay for new credentials. Use it after fixing a connection problem."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:629
+#: includes/class-caravel-pay-gateway.php:526
 msgid "Buyers who pay with Revolut can also get their own checkout choice, opened on Revolut only."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:630
+#: includes/class-caravel-pay-gateway.php:527
 msgid "Set up the Revolut choice"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:640
+#: includes/class-caravel-pay-gateway.php:537
 msgid "Test mode is on: checkouts are test checkouts with no real payment, and only shop managers see Caravel Pay at checkout."
 msgstr ""
 
 #. translators: 1: currency code, 2: list of currency codes
-#: includes/class-caravel-pay-gateway.php:645
+#: includes/class-caravel-pay-gateway.php:542
 #, php-format
 msgid "Your store currency (%1$s) isn't supported yet, so Caravel Pay is hidden at checkout. Supported: %2$s."
 msgstr ""
 
 #. translators: %s: currency code
-#: includes/class-caravel-pay-gateway.php:648
+#: includes/class-caravel-pay-gateway.php:545
 #, php-format
 msgid "Your store prices in %s. Buyers are charged in US dollars at the exchange rate of the moment they check out, and you are paid in USDC. Orders keep their own total and currency."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:653
+#: includes/class-caravel-pay-gateway.php:550
 msgid "Your site address does not use HTTPS. Caravel Pay needs HTTPS to connect and to send webhooks."
 msgstr ""
 
 #. translators: %s: API address
-#: includes/class-caravel-pay-gateway.php:659
+#: includes/class-caravel-pay-gateway.php:556
 #, php-format
 msgid "Using the Caravel Pay API at %s (set in code)."
 msgstr ""
 
 #. translators: %s: name of the other payment plugin the settings were read from
-#: includes/class-caravel-pay-gateway.php:674
+#: includes/class-caravel-pay-gateway.php:579
 #, php-format
 msgid "Imported the title, description and icon from %s. Paste the payout wallet below if you want payouts to go to the same wallet, then save."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:676
+#: includes/class-caravel-pay-gateway.php:581
 msgid "No settings from another payment plugin were found to import."
 msgstr ""
 
 #. translators: %s: name of the other payment plugin found on this site
-#: includes/class-caravel-pay-gateway.php:697
+#: includes/class-caravel-pay-gateway.php:602
 #, php-format
 msgid "Payout wallet from %s plugin"
 msgstr ""
 
 #. translators: %1$s: name of the other payment plugin found on this site
-#: includes/class-caravel-pay-gateway.php:699
+#: includes/class-caravel-pay-gateway.php:604
 #, php-format
 msgid "A payout wallet is saved in your %1$s plugin. Its checkout title and description are for crypto payments, so only the wallet is offered here. The %1$s plugin and its settings are only read, never changed, so you can run both side by side."
 msgstr ""
 
 #. translators: %s: name of the other payment plugin found on this site
-#: includes/class-caravel-pay-gateway.php:702
+#: includes/class-caravel-pay-gateway.php:607
 #, php-format
 msgid "Import from %s plugin"
 msgstr ""
 
 #. translators: %1$s: name of the other payment plugin found on this site
-#: includes/class-caravel-pay-gateway.php:704
+#: includes/class-caravel-pay-gateway.php:609
 #, php-format
 msgid "Copies the title, description and icon of your %1$s checkout into Caravel Pay. The %1$s plugin and its settings are only read, never changed, so you can run both side by side while you switch."
 msgstr ""
 
 #. translators: %d: number of further saved gateways of the other payment plugin
-#: includes/class-caravel-pay-gateway.php:707
+#: includes/class-caravel-pay-gateway.php:612
 #, php-format
 msgid "and %d more saved gateway"
 msgid_plural "and %d more saved gateways"
@@ -687,32 +636,32 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: name of the other payment plugin found on this site
-#: includes/class-caravel-pay-gateway.php:709
+#: includes/class-caravel-pay-gateway.php:614
 #, php-format
 msgid "No payout wallet was found in the %s settings on this site: paste the wallet you want payouts to go to into Payout wallet, check it, then save."
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:718
+#: includes/class-caravel-pay-gateway.php:623
 msgid "enabled"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:718
+#: includes/class-caravel-pay-gateway.php:623
 msgid "disabled"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:720
+#: includes/class-caravel-pay-gateway.php:625
 msgid "payout wallet"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:721
+#: includes/class-caravel-pay-gateway.php:626
 msgid "Use this wallet"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:730
+#: includes/class-caravel-pay-gateway.php:635
 msgid "Import title, description and icon"
 msgstr ""
 
-#: includes/class-caravel-pay-gateway.php:733
+#: includes/class-caravel-pay-gateway.php:638
 msgid "The wallet is not copied for you: paste it into Payout wallet (or click \"Use this wallet\"), check it, then save."
 msgstr ""
 
@@ -736,69 +685,70 @@ msgstr ""
 msgid "A plain card icon"
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:150
+#: includes/class-caravel-pay-onboarding.php:152
 msgid "Before your first paid order"
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:152
+#: includes/class-caravel-pay-onboarding.php:154
 msgid "Try it without paying."
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:153
+#: includes/class-caravel-pay-onboarding.php:155
 msgid "Tick Test mode below, save, and check out while logged in as a shop manager. The payment page shows a test panel instead of payment options, and the order follows the same webhooks a real payment sends. Nothing is charged. Turn Test mode off before taking real orders."
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:154
+#: includes/class-caravel-pay-onboarding.php:156
 msgid "Testing with a real card? Use an order of $30 or more."
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:155
+#: includes/class-caravel-pay-onboarding.php:157
 msgid "Under $30, some card providers are hidden from your buyer."
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:156
+#: includes/class-caravel-pay-onboarding.php:158
 msgid "What your buyer sees the first time."
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:157
+#: includes/class-caravel-pay-onboarding.php:159
 msgid "They choose a card provider on the payment page. The provider may ask them to confirm who they are, usually only the first time they use it. Then they pay, and the order updates by itself."
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:159
+#: includes/class-caravel-pay-onboarding.php:161
 msgid "This box goes away after your first paid order."
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:160
+#: includes/class-caravel-pay-onboarding.php:162
 msgid "Guide: place a test order"
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:299
+#: includes/class-caravel-pay-onboarding.php:296
 msgid "Is Caravel Pay working for your store?"
 msgstr ""
 
 #. translators: %d: number of paid orders (3)
-#: includes/class-caravel-pay-onboarding.php:303
+#: includes/class-caravel-pay-onboarding.php:300
 #, php-format
 msgid "Your store has had %d or more paid orders through Caravel Pay."
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:304
+#: includes/class-caravel-pay-onboarding.php:301
 msgid "If you have a minute, an honest review on WordPress.org, good or bad, helps other store owners decide whether it suits them."
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:308
+#: includes/class-caravel-pay-onboarding.php:305
 msgid "Write a review on WordPress.org"
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:310
+#: includes/class-caravel-pay-onboarding.php:307
 msgid "Not now"
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:312
+#: includes/class-caravel-pay-onboarding.php:309
 msgid "Don't ask again"
 msgstr ""
 
-#: includes/class-caravel-pay-onboarding.php:362
+#: includes/class-caravel-pay-onboarding.php:392
+#: includes/class-caravel-pay-onboarding.php:412
 msgid "You are not allowed to do this."
 msgstr ""
 

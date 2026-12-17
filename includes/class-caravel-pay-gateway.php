@@ -24,7 +24,8 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
     public function __construct() {
         $this->id = Caravel_Pay_Orders::GATEWAY_ID;
         $this->method_title = __('Caravel Pay', 'caravel-pay');
-        $this->method_description = __('Card, Apple Pay and Google Pay. Each payment is sent to your own Polygon wallet, minus the 2% Caravel fee.', 'caravel-pay');
+        $this->method_description = __('Card, Apple Pay and Google Pay. Each payment is sent to your own Polygon wallet, minus the 2% Caravel fee.', 'caravel-pay')
+            . ' ' . __('Hosted PayPal and Venmo are on by default for eligible orders. No extra setup is needed. Payouts arrive in USDC on Polygon.', 'caravel-pay');
         if (!self::setup_done()) { // also in REST: WooCommerce's Payments page reads it from there
             $this->method_description = __('Setup needed: paste your payout wallet.', 'caravel-pay') . ' ' . $this->method_description;
         }
@@ -169,26 +170,6 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
                 'label' => __('Allow Ethereum payouts', 'caravel-pay'),
                 'default' => 'yes',
                 'description' => __('Some card providers pay in ETH or USDT on Ethereum instead of USDC on Polygon. With this on, those payments are paid out on Ethereum to the same wallet address, in the coin that arrived. Use a wallet you control, not an exchange deposit address or a contract. Untick to accept Polygon only.', 'caravel-pay'),
-            ),
-            // Track AP: PayPal and Venmo buyers in the US pay in PYUSD on Ethereum. Off by default; the merchant opts in.
-            'pyusd_ethereum' => array(
-                'title' => __('PayPal and Venmo (US buyers)', 'caravel-pay'),
-                'type' => 'checkbox',
-                'label' => __('Let US buyers pay from PayPal or Venmo. I accept PYUSD on Ethereum for those orders.', 'caravel-pay'),
-                'default' => 'no',
-                'description' => '<strong>' . __('Read this before you turn it on:', 'caravel-pay') . '</strong> '
-                    . __('For orders paid with PayPal or Venmo you are paid in PYUSD (PayPal USD) on the Ethereum network, not in USDC on Polygon, minus the 2% Caravel fee. Caravel never swaps or bridges it.', 'caravel-pay')
-                    . ' ' . __('Use a wallet you control, not an exchange deposit address or a contract. It must accept ERC-20 tokens on Ethereum.', 'caravel-pay')
-                    . ' ' . __('Orders from 25 US dollars. New orders only: orders already started keep their settings.', 'caravel-pay')
-                    . ' ' . __('If it cannot be turned on for your store, saving tells you and leaves it off.', 'caravel-pay'),
-            ),
-            'pyusd_payout_address' => array(
-                'title' => __('Ethereum payout address for PYUSD', 'caravel-pay'),
-                'type' => 'text',
-                'default' => '',
-                'placeholder' => __('Empty: your payout wallet above', 'caravel-pay'),
-                'description' => __('Leave empty to receive PYUSD at your payout wallet above (the same 0x address, on Ethereum). Checked like your payout wallet: no exchange or contract address.', 'caravel-pay'),
-                'custom_attributes' => array('autocomplete' => 'off', 'spellcheck' => 'false', 'pattern' => '^(0x[0-9a-fA-F]{40})?$'),
             ),
             // 1.2.11: test checkouts in the sandbox (no real payment); only shop managers see the gateway meanwhile.
             Caravel_Pay_Test::FIELD => array(
@@ -351,22 +332,6 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
             return $saved;
         }
         $result = Caravel_Pay_Connection::after_save($wallet, $force);
-        if (in_array($result['result'], array('connected', 'unchanged'), true)) {
-            $wanted = 'yes' === $this->get_option('pyusd_ethereum', 'no');
-            if (!self::save_payout_options($wanted, (string) $this->get_option('pyusd_payout_address', ''))) {
-                // Not saved remotely: the setting shows what is really on. That is the state Caravel Pay last confirmed
-                // for this merchant: still on with its address (a refused or failed change), else off (for example not
-                // available for this store yet).
-                $confirmed = self::confirmed_pyusd('unchanged' === $result['result']);
-                if (null !== $confirmed) {
-                    $this->update_option('pyusd_ethereum', 'yes');
-                    $this->update_option('pyusd_payout_address', $confirmed);
-                    self::admin_error(__('PayPal and Venmo are still on for new orders, with the Ethereum payout address saved before.', 'caravel-pay'));
-                } elseif ($wanted) {
-                    $this->update_option('pyusd_ethereum', 'no');
-                }
-            }
-        }
         if ('connected' === $result['result']) {
             if (!empty($result['changed'])) {
                 /* translators: %s: wallet */
@@ -419,74 +384,6 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
                 self::admin_message(Caravel_Pay_Ethereum_Payouts::message('not_offered'));
             }
         }
-    }
-
-    /**
-     * Track AP: send the PayPal / Venmo opt-in (PYUSD on Ethereum) to Caravel Pay. Turning it on confirms the warning shown
-     * under the setting. Nothing is sent while the store is not connected.
-     *
-     * Only a change is sent (the last state Caravel Pay confirmed is kept in the caravel_pay_payout_options option, with
-     * the merchant it was confirmed for), so a store that never turns it on makes no extra request. Each connect is a new
-     * merchant whose options start off (since 1.2.9 the opt-in is sent again for it).
-     *
-     * @param bool   $enabled Opt in.
-     * @param string $address Ethereum payout address ('' = the payout wallet).
-     * @return bool True when Caravel Pay has the wanted state.
-     */
-    private static function save_payout_options($enabled, $address) {
-        if (!Caravel_Pay_Connection::is_connected()) {
-            return false;
-        }
-        $wanted = Caravel_Pay_Connection::merchant_id() . ':' . ($enabled ? 'on:' . strtolower(trim($address)) : 'off');
-        $last = (string) get_option('caravel_pay_payout_options', '');
-        // Off needs no request unless it was confirmed on for this merchant, or by 1.2.8 and older (saved as "on:…",
-        // without the merchant).
-        if ($wanted === $last || (!$enabled && null === self::confirmed_pyusd() && 0 !== strpos($last, 'on:'))) {
-            return true;
-        }
-        $option = array('enabled' => (bool) $enabled);
-        if ($enabled) {
-            $option['acknowledge'] = 'PYUSD_ON_ETHEREUM';
-            if ('' !== trim($address)) {
-                $option['payout_address'] = trim($address);
-            }
-        }
-        $answer = Caravel_Pay_API::signed('POST', '/v1/merchant/payout-options', array('pyusd_ethereum' => $option));
-        if (is_wp_error($answer)) {
-            /* translators: %s: error */
-            self::admin_error(sprintf(__('PayPal and Venmo setting not saved: %s', 'caravel-pay'), $answer->get_error_message()));
-            return false;
-        }
-        update_option('caravel_pay_payout_options', $wanted, false);
-        if ($enabled && !empty($answer['pyusd_ethereum']['enabled'])) {
-            /* translators: %s: Ethereum address */
-            self::admin_message(sprintf(__('PayPal and Venmo are on for new orders. PYUSD is paid on Ethereum to %s.', 'caravel-pay'), (string) $answer['pyusd_ethereum']['payout_address']));
-        }
-        return true;
-    }
-
-    /**
-     * The PayPal and Venmo state Caravel Pay last confirmed for the current merchant: the Ethereum payout address it is on
-     * with ('' = the payout wallet), or null when it is off or was confirmed for another merchant.
-     *
-     * 1.2.8 and older saved "on:<address>" without the merchant: that is the merchant that was connected then. It still
-     * counts while that merchant is the one connected ($same_merchant: this save did not connect a new one); a new
-     * merchant's options start off.
-     *
-     * @param bool $same_merchant The merchant is the one that was connected before this save.
-     * @return string|null
-     */
-    private static function confirmed_pyusd($same_merchant = false) {
-        $merchant = Caravel_Pay_Connection::merchant_id();
-        if ('' === $merchant) {
-            return null;
-        }
-        $last = (string) get_option('caravel_pay_payout_options', '');
-        $on = $merchant . ':on:';
-        if (0 === strpos($last, $on)) {
-            return (string) substr($last, strlen($on));
-        }
-        return $same_merchant && 0 === strpos($last, 'on:') ? (string) substr($last, 3) : null;
     }
 
     /**

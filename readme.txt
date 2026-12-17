@@ -4,7 +4,7 @@ Tags: high risk, card to crypto, fiat to crypto, usdc, instant payouts
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.18
+Stable tag: 1.2.20
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,7 +25,7 @@ Built for lawful high-risk stores (nicotine vape/e-liquid, IPTV, digital goods, 
 * **Automatic order updates** via signed webhooks: Processing (Completed for virtual/downloadable), Failed (underpaid), On hold (review), Cancelled (expired), with payout tx link in order notes.
 * **Classic checkout, Checkout block & HPOS.** English, Dutch, French, German and Spanish translations bundled.
 * **Test mode & 27 store currencies:** simulate checkout and signed webhooks; non-USD stores convert at checkout with zero Caravel margin.
-* **Optional extras:** guided US PayPal/Venmo PYUSD on Ethereum ($25+, no card provider fee), dedicated EU Revolut button, and "Who pays the fees".
+* **Optional extras:** a dedicated EU Revolut button and "Who pays the fees".
 
 = Moving from another card-to-crypto gateway? =
 
@@ -49,7 +49,7 @@ This plugin connects to the Caravel Pay API (https://api.caravelpay.app), a serv
 * **Settings page**, and at most every 10 minutes at checkout: signed connection-status request (merchant ID only).
 * **Non-USD checkout**, at most every 10 minutes: signed exchange-rate request (merchant ID and store currency code only).
 * **Order placement**: order reference, total, currency, buyer billing email (to prefill checkout), return/cancel/webhook URLs, plus non-default fee mode, buffer and Test mode. Buyers redirect to https://pay.caravelpay.app; card details never touch your site.
-* **Settings save, and once after updating to 1.2.8**: signed requests that read and set your payout options ("Allow Ethereum payouts", and PayPal and Venmo with its PYUSD address if entered), only when changed; retried at most hourly if unreachable.
+* **Settings save, and once after updating to 1.2.8**: signed requests that read and set your payout options ("Allow Ethereum payouts"), only when changed; retried at most hourly if unreachable.
 * **Checkout with Revolut on**, at most every 10 minutes: unsigned request for public Revolut country list (https://api.caravelpay.app/api/v1/provider-country-policies); nothing about store or buyer is sent.
 * **Webhooks and order-received page**: signed checkout-status request (checkout ID only).
 
@@ -74,7 +74,7 @@ No merchant account, application or login. Saving your Polygon wallet connects y
 Yes. Each paid order settles automatically to your Polygon wallet as soon as payment confirms on-chain — no payout schedule, rolling reserve or withdrawal minimum.
 
 = Can buyers pay with PayPal, Venmo or Cash App? =
-Yes, all three are live by default: hosted PayPal (US $42+, 24 EU $75+, UK $7+), hosted Venmo (US $42+) and US Cash App (ex-NY $1.00+, no card provider fee), settling in USDC on Polygon. US stores can also opt into guided PYUSD on Ethereum ($25+).
+Yes, all three are live by default: hosted PayPal (US $42+, 24 EU $75+, UK $7+), hosted Venmo (US $42+) and US Cash App (ex-NY $1.00+, no card provider fee), settling in USDC on Polygon. No extra setup is needed for hosted PayPal or Venmo.
 
 = Can I switch from another card-to-crypto plugin? =
 Yes. The built-in read-only importer detects supported card-to-crypto plugins, copies your current card plugin's checkout text/icon and shows a saved wallet without changing the other plugin.
@@ -100,6 +100,9 @@ For Pending payment, allow POST to /wp-json/caravel-pay/v1/webhook in firewalls/
 
 == Changelog ==
 
+= 1.2.20 =
+* Removed the retired manual PayPal and Venmo settings. Hosted payments stay on for eligible orders.
+
 = 1.2.18 =
 * New: Dutch (nl_NL) translation bundled.
 * Improved: a paid notice matching no order is answered with an error and logged, so Caravel Pay retries it and shows the delivery as failed.
@@ -116,5 +119,5 @@ For Pending payment, allow POST to /wp-json/caravel-pay/v1/webhook in firewalls/
 
 == Upgrade Notice ==
 
-= 1.2.18 =
-Dutch translation bundled. Paid notices that match no order are now logged and retried instead of being accepted silently.
+= 1.2.20 =
+Hosted PayPal and Venmo need no setup. Existing orders keep their original payment details.
