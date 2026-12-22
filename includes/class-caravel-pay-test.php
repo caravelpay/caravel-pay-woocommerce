@@ -75,6 +75,9 @@ final class Caravel_Pay_Test {
             return false;
         }
         $state = Caravel_Pay_Connection::state();
+        if (Caravel_Pay_Fees::BUYER === Caravel_Pay_Fees::saved() && !Caravel_Pay_Connection::partner_known($state)) {
+            return false;
+        }
         return isset($state['status']) && in_array($state['status'], array('active', 'pending_review', 'paused'), true);
     }
 
@@ -160,7 +163,7 @@ final class Caravel_Pay_Test {
      */
     public static function live_message() {
         $message = __('Caravel Pay is live.', 'caravel-pay')
-            . ' ' . __('Buyers pick a card provider at checkout: some ask for ID the first time, and orders under about $20–30 get fewer card options.', 'caravel-pay')
+            . ' ' . __('For a real card test, use an order of $45 or more. Some providers ask for ID the first time.', 'caravel-pay')
             . ' ' . __('A paid order moves to Processing on its own, and the payout goes to your wallet once the payment confirms.', 'caravel-pay');
         $count = self::open_test_orders();
         if ($count > 0) {

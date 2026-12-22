@@ -204,6 +204,9 @@ final class Caravel_Pay_REST {
                 Caravel_Pay_Orders::record_event($order, $event_id, $type);
                 $order->save();
                 Caravel_Pay_Events::remember($event_id);
+                if ('test' === $outcome['result'] && !empty($checkout['test'])) {
+                    Caravel_Pay_Diagnostics::record_test_receipt($owner);
+                }
             } elseif (503 === $outcome['status']) {
                 $order->save();
             }

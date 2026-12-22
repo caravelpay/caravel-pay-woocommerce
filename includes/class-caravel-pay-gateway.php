@@ -313,6 +313,31 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
     }
 
     /**
+     * A store linked to a partner can't newly choose "Buyer pays everything": Caravel Pay refuses it for these stores.
+     * The saved choice is kept, never changed silently.
+     *
+     * @param string $key   Field key.
+     * @param mixed  $value Posted value.
+     * @return string
+     */
+    public function validate_fee_mode_field($key, $value) {
+        if (Caravel_Pay_Fees::BUYER === $value && Caravel_Pay_Connection::is_connected() && !Caravel_Pay_Connection::partner_known()) {
+            Caravel_Pay_Connection::refresh_state(3);
+        }
+        if (Caravel_Pay_Fees::BUYER === $value && Caravel_Pay_Connection::is_connected()) {
+            if (Caravel_Pay_Connection::partnered()) {
+                self::admin_error(__('Partner stores must choose Seller or Split. The fee setting was not changed.', 'caravel-pay'));
+                return Caravel_Pay_Fees::normalize($this->get_option($key, Caravel_Pay_Fees::SELLER));
+            }
+            if (!Caravel_Pay_Connection::partner_known()) {
+                self::admin_error(__('Could not verify whether this store is linked to a partner. The fee setting was not changed.', 'caravel-pay'));
+                return Caravel_Pay_Fees::normalize($this->get_option($key, Caravel_Pay_Fees::SELLER));
+            }
+        }
+        return Caravel_Pay_Fees::normalize($value);
+    }
+
+    /**
      * Save, then connect when needed (first save, wallet changed, or Reconnect).
      *
      * @return bool
@@ -450,7 +475,7 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
         if (!Caravel_Pay_Test::allows_checkout()) {
             return false;
         }
-        if (!Caravel_Pay_Connection::checkout_ready() && !Caravel_Pay_Test::connection_ready()) {
+        if ((!Caravel_Pay_Connection::checkout_ready() && !Caravel_Pay_Test::connection_ready()) || Caravel_Pay_Connection::incompatible_fees()) {
             return false;
         }
         return parent::is_available();
@@ -490,6 +515,15 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
         if (Caravel_Pay_Connection::is_connected()) {
             Caravel_Pay_Connection::refresh_state(5);
         }
+        if (Caravel_Pay_Connection::partnered()) {
+            $this->method_description = __('Your store is linked to a partner. Both fees come out of your payout.', 'caravel-pay');
+            $this->form_fields['fee_mode']['description'] = __('Choose Seller to cover all fees or Split to have the buyer pay the card provider’s fee. You pay the Caravel and partner fees in both cases.', 'caravel-pay');
+            if (Caravel_Pay_Connection::incompatible_fees()) {
+                $this->form_fields['fee_mode']['options']['buyer'] = __('Buyer pays everything (unavailable)', 'caravel-pay');
+            } else {
+                unset($this->form_fields['fee_mode']['options']['buyer']);
+            }
+        }
         $view = Caravel_Pay_Connection::status_view();
         echo '<h2>' . esc_html($this->get_method_title());
         if (function_exists('wc_back_link')) {
@@ -522,6 +556,7 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
         </div>
         <?php
         Caravel_Pay_Onboarding::render_first_order_box();
+        Caravel_Pay_Diagnostics::render();
         echo '<table class="form-table">' . $this->generate_settings_html($this->get_form_fields(), false) . '</table>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WooCommerce escapes each field.
         echo '<p class="description">' . esc_html__('Buyers who pay with Revolut can also get their own checkout choice, opened on Revolut only.', 'caravel-pay')
             . ' <a href="' . esc_url(admin_url('admin.php?page=wc-settings&tab=checkout&section=' . Caravel_Pay_Orders::REVOLUT_ID)) . '">' . esc_html__('Set up the Revolut choice', 'caravel-pay') . '</a></p>';

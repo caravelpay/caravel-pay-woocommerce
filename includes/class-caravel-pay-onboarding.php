@@ -91,7 +91,7 @@ final class Caravel_Pay_Onboarding {
                 $orders = wc_get_orders(array(
                     'type' => 'shop_order',
                     'payment_method' => $gateway,
-                    'status' => array('processing', 'completed'),
+                    'status' => function_exists('wc_get_is_paid_statuses') ? wc_get_is_paid_statuses() : array('processing', 'completed'),
                     'limit' => 10,
                     'orderby' => 'date',
                     'order' => 'ASC',
@@ -153,8 +153,8 @@ final class Caravel_Pay_Onboarding {
             <ul>
                 <li><strong><?php esc_html_e('Try it without paying.', 'caravel-pay'); ?></strong>
                     <?php esc_html_e('Tick Test mode below, save, and check out while logged in as a shop manager. The payment page shows a test panel instead of payment options, and the order follows the same webhooks a real payment sends. Nothing is charged. Turn Test mode off before taking real orders.', 'caravel-pay'); ?></li>
-                <li><strong><?php esc_html_e('Testing with a real card? Use an order of $30 or more.', 'caravel-pay'); ?></strong>
-                    <?php esc_html_e('Under $30, some card providers are hidden from your buyer.', 'caravel-pay'); ?></li>
+                <li><strong><?php esc_html_e('Testing with a real card? Use an order of $45 or more.', 'caravel-pay'); ?></strong>
+                    <?php esc_html_e('Under $45, some payment options are hidden from your buyer.', 'caravel-pay'); ?></li>
                 <li><strong><?php esc_html_e('What your buyer sees the first time.', 'caravel-pay'); ?></strong>
                     <?php esc_html_e('They choose a card provider on the payment page. The provider may ask them to confirm who they are, usually only the first time they use it. Then they pay, and the order updates by itself.', 'caravel-pay'); ?></li>
             </ul>
@@ -179,7 +179,11 @@ final class Caravel_Pay_Onboarding {
             return false;
         }
         $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        return !$screen || 'woocommerce_page_wc-settings' === (string) $screen->id;
+        if (!$screen) {
+            return true;
+        }
+        $sid = (string) $screen->id;
+        return 'woocommerce_page_wc-settings' === $sid || '_page_wc-settings' === substr($sid, -17);
     }
 
     /**
@@ -199,7 +203,8 @@ final class Caravel_Pay_Onboarding {
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only.
         $action = isset($_GET['action']) ? sanitize_key(wp_unslash($_GET['action'])) : '';
         $order_id = 0;
-        if ('woocommerce_page_wc-orders' === $id) { // HPOS: the list, or one order with &action=edit&id=
+        $hpos_screen = function_exists('wc_get_page_screen_id') ? (string) wc_get_page_screen_id('shop-order') : 'woocommerce_page_wc-orders';
+        if ('woocommerce_page_wc-orders' === $id || ($hpos_screen === $id && 'shop_order' !== $id)) { // HPOS: the list, or one order with &action=edit&id=
             $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
             if ('wc-orders' !== $page) {
                 return $none;

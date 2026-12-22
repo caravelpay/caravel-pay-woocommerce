@@ -167,7 +167,7 @@ class Caravel_Pay_Revolut_Gateway extends WC_Payment_Gateway {
         if (!Caravel_Pay_Test::allows_checkout()) {
             return false;
         }
-        if (!Caravel_Pay_Connection::checkout_ready() && !Caravel_Pay_Test::connection_ready()) {
+        if ((!Caravel_Pay_Connection::checkout_ready() && !Caravel_Pay_Test::connection_ready()) || Caravel_Pay_Connection::incompatible_fees()) {
             return false;
         }
         if (!Caravel_Pay_Revolut::meets_minimum($this->get_order_total())) {

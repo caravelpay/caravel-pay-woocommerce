@@ -3,12 +3,12 @@
  * Plugin Name:          Caravel Pay – Card to Crypto Payment Gateway with USDC Payouts for WooCommerce
  * Plugin URI:           https://caravelpay.app/docs/woocommerce
  * Description:          Card payments for high-risk stores: buyers pay by card, Apple Pay or Google Pay, you get USDC in your own wallet. No application. 2% Caravel fee.
- * Version:              1.2.20
+ * Version:              1.2.21
  * Requires at least:    6.6
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
  * WC requires at least: 9.0
- * WC tested up to:     11.3
+ * WC tested up to:     11.4
  * Author:               Caravel Pay
  * Author URI:           https://caravelpay.app
  * License:              GPL-2.0-or-later
@@ -23,7 +23,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CARAVEL_PAY_VERSION', '1.2.20');
+define('CARAVEL_PAY_VERSION', '1.2.21');
 define('CARAVEL_PAY_FILE', __FILE__);
 define('CARAVEL_PAY_DIR', plugin_dir_path(__FILE__));
 
@@ -44,6 +44,7 @@ require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-logos.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-ethereum-payouts.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-test.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-onboarding.php';
+require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-diagnostics.php';
 
 // 1.2.16-1.2.18: translations bundled in languages/ (fr_FR, de_DE, es_ES; 1.2.18: nl_NL). WordPress's own just-in-time loader reads
 // them the first time a string is needed (after init) and again after a locale switch; a WordPress.org language pack
@@ -167,6 +168,9 @@ add_action('woocommerce_admin_order_data_after_order_details', array('Caravel_Pa
 // an order paid with Caravel Pay (Caravel_Pay_Onboarding::rating_screen()), plus explicit action/dismiss handlers.
 add_action('admin_notices', array('Caravel_Pay_Onboarding', 'rating_notice'));
 add_action('admin_post_caravel_pay_rating', array('Caravel_Pay_Onboarding', 'handle'));
+add_action('admin_post_caravel_pay_diagnose', array('Caravel_Pay_Diagnostics', 'handle'));
+add_action('wp_ajax_caravel_pay_delivery', array('Caravel_Pay_Diagnostics', 'delivery'));
+add_action('woocommerce_admin_order_data_after_order_details', array('Caravel_Pay_Diagnostics', 'order_help'));
 add_action('wp_ajax_caravel_pay_rating', array('Caravel_Pay_Onboarding', 'handle_ajax'));
 add_action('admin_enqueue_scripts', function () {
     $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.

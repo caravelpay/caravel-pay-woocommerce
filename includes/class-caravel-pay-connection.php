@@ -35,7 +35,8 @@ final class Caravel_Pay_Connection {
     const STATUSES = array('active', 'pending_review', 'paused');
     /**
      * 1.2.18: the optional `ref` of POST /v1/connect, "where you found Caravel Pay". One fixed value: this zip is the
-     * WordPress.org release (caravelpay.app and GitHub carry the same file). Only a store's first connect stores it.
+     * WordPress.org release (caravelpay.app and GitHub carry the same file). Every connect creates a merchant and stores it
+     * with that merchant, so a wallet change or Reconnect sends it again.
      */
     const FOUND_REF = 'wporg';
 
@@ -246,6 +247,7 @@ final class Caravel_Pay_Connection {
         self::store(self::OPT_STATE, array(
             'status' => $status,
             'payout_address' => $wallet,
+            'partner' => self::partner_terms($response),
             'paused_reason' => '',
             'checked_at' => time(),
             'error' => null,
@@ -337,6 +339,7 @@ final class Caravel_Pay_Connection {
         $state = array(
             'status' => $status,
             'payout_address' => null !== Caravel_Pay_API::address(isset($response['payout_address']) ? $response['payout_address'] : null) ? $response['payout_address'] : '',
+            'partner' => self::partner_terms($response),
             'paused_reason' => substr($reason, 0, 300),
             'fee_rate' => isset($response['fee_rate']) && is_string($response['fee_rate']) ? substr($response['fee_rate'], 0, 10) : '',
             'checked_at' => time(),
@@ -344,6 +347,40 @@ final class Caravel_Pay_Connection {
         );
         self::store(self::OPT_STATE, $state, true);
         return $state;
+    }
+
+    /** Return null for direct stores. Incomplete partner disclosures still restrict buyer mode. */
+    private static function partner_terms($response) {
+        if (!isset($response['partner_id']) && !isset($response['partner_fee_rate']) && !isset($response['total_fee_rate'])) {
+            return null;
+        }
+        $rates = array();
+        foreach (array('fee_rate', 'partner_fee_rate', 'total_fee_rate') as $field) {
+            if (!isset($response[$field]) || !is_string($response[$field]) || !preg_match('/^[0-9]{1,3}(?:[.][0-9]{1,4})?%$/D', $response[$field])) {
+                return array();
+            }
+            $rates[] = (int) round((float) rtrim($response[$field], '%') * 10000);
+        }
+        if ($rates[0] + $rates[1] !== $rates[2] || $rates[2] > 1000000) {
+            return array();
+        }
+        return array('base' => $response['fee_rate'], 'extra' => $response['partner_fee_rate'], 'total' => $response['total_fee_rate']);
+    }
+
+    /** True once merchant state carries partner status (1.2.21+; legacy 1.2.20 state has no partner key). */
+    public static function partner_known($state = null) {
+        $state = is_array($state) ? $state : self::state();
+        return array_key_exists('partner', $state);
+    }
+
+    public static function partnered() {
+        $state = self::state();
+        return isset($state['partner']);
+    }
+
+    /** Never silently move a fee from the buyer to the merchant. */
+    public static function incompatible_fees() {
+        return self::partnered() && Caravel_Pay_Fees::BUYER === Caravel_Pay_Fees::saved();
     }
 
     /**
@@ -375,11 +412,21 @@ final class Caravel_Pay_Connection {
         $state = self::state();
         $checked = isset($state['checked_at']) ? (int) $state['checked_at'] : 0;
         $failed = !empty($state['error']);
-        if (time() - $checked > ($failed ? self::STATE_RETRY : self::STATE_TTL)) {
+        $need_partner = Caravel_Pay_Fees::BUYER === Caravel_Pay_Fees::saved() && !self::partner_known($state);
+        $partner_checked = isset($state['partner_checked_at']) ? (int) $state['partner_checked_at'] : 0;
+        $refresh_partner = $need_partner && time() - $partner_checked > self::STATE_RETRY;
+        if (time() - $checked > ($failed ? self::STATE_RETRY : self::STATE_TTL) || $refresh_partner) {
             // Mark as checked first so concurrent requests don't all refresh.
-            $state['checked_at'] = time();
+            $now = time();
+            $state['checked_at'] = $now;
+            if ($need_partner) {
+                $state['partner_checked_at'] = $now;
+            }
             self::store(self::OPT_STATE, $state, true);
             $state = self::refresh_state(3);
+        }
+        if (Caravel_Pay_Fees::BUYER === Caravel_Pay_Fees::saved() && !self::partner_known($state)) {
+            return false;
         }
         return isset($state['status']) && 'active' === $state['status'];
     }
@@ -418,6 +465,15 @@ final class Caravel_Pay_Connection {
         }
         /* translators: 1: wallet address, 2: fee rate, 3: merchant id */
         $detail = sprintf(__('Payouts go to %1$s, minus the %2$s Caravel fee. Merchant ID %3$s.', 'caravel-pay'), $wallet, $fee, self::merchant_id());
+        if (isset($state['partner'])) {
+            $rates = $state['partner'];
+            if (isset($rates['base'], $rates['extra'], $rates['total'])) {
+                /* translators: 1: wallet address, 2: Caravel fee rate, 3: the partner's fee rate, 4: both together, 5: merchant id */
+                $detail = sprintf(__('Payouts go to %1$s. Caravel fee %2$s plus your partner’s fee %3$s totals %4$s. Merchant ID %5$s.', 'caravel-pay'), $wallet, $rates['base'], $rates['extra'], $rates['total'], self::merchant_id());
+            } else {
+                $detail = __('Partner fees could not be verified. Check your connection before taking orders.', 'caravel-pay');
+            }
+        }
         $hint = '';
         $connected_at = isset($connection['connected_at']) ? (int) $connection['connected_at'] : 0;
         if (null !== $error && isset($error['payout_address']) && 0 !== strcasecmp((string) $error['payout_address'], self::connected_wallet())) {
