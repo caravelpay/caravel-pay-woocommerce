@@ -167,15 +167,16 @@ final class Caravel_Pay_Onboarding {
     /**
      * Whether the current request is the Caravel Pay settings page (WooCommerce › Settings › Payments › Caravel Pay).
      *
+     * @param string $expected Settings section: the card choice, or the Revolut choice.
      * @return bool
      */
-    public static function on_settings_page() {
+    public static function on_settings_page($expected = Caravel_Pay_Orders::GATEWAY_ID) {
         // phpcs:disable WordPress.Security.NonceVerification.Recommended -- display only.
         $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
         $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : '';
         $section = isset($_GET['section']) ? sanitize_key(wp_unslash($_GET['section'])) : '';
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
-        if ('wc-settings' !== $page || 'checkout' !== $tab || Caravel_Pay_Orders::GATEWAY_ID !== $section) {
+        if ('wc-settings' !== $page || 'checkout' !== $tab || $expected !== $section) {
             return false;
         }
         $screen = function_exists('get_current_screen') ? get_current_screen() : null;
@@ -259,8 +260,8 @@ final class Caravel_Pay_Onboarding {
         $paid = self::paid();
         $eligible = $paid['count'] >= self::RATING_FAST_ORDERS
             || ($paid['count'] >= self::RATING_ORDERS && $paid['first'] >= 1 && $now - $paid['first'] >= self::RATING_AFTER);
-        if (!$eligible) {
-            return false;
+        if (!$eligible || Caravel_Pay_Address::blocks_checkout()) {
+            return false; // Not while Caravel Pay refuses this shop's address: first things first.
         }
         $state = self::rating_state();
         if ($state['done'] || $state['shown'] >= self::RATING_MAX) {

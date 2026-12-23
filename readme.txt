@@ -4,7 +4,7 @@ Tags: high risk, card to crypto, fiat to crypto, usdc, payment gateway
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.21
+Stable tag: 1.2.22
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,7 +48,7 @@ Visa, Mastercard, Apple Pay, Google Pay, PayPal, Venmo, Cash App and third-party
 This plugin connects to the Caravel Pay API (https://api.caravelpay.app), a service run by Caravel Pay, to create and confirm payments. It is required: the plugin can't take payments without it. Data is sent only at these moments:
 
 * **First save, wallet change, or Reconnect**: site address, payout wallet, WordPress admin email (operational notices only, never a login), platform ("woocommerce"), plugin version and a fixed source tag ("wporg"). Caravel Pay returns a merchant ID and secret stored in your database and never displayed.
-* **Settings page**, and at most every 10 minutes at checkout: signed connection-status request (merchant ID only).
+* **Settings page**, "Check again", a refused site address, and at most every 10 minutes at checkout: signed connection-status request (merchant ID only).
 * **Non-USD checkout**, at most every 10 minutes: signed exchange-rate request (merchant ID and store currency code only).
 * **Order placement**: order reference, total, currency, buyer billing email (to prefill checkout), return/cancel/webhook URLs, plus non-default fee mode, buffer and Test mode. Buyers redirect to https://pay.caravelpay.app; card details never touch your site.
 * **Settings save, and once after updating to 1.2.8**: signed requests that read and set your payout options ("Allow Ethereum payouts"), only when changed; retried at most hourly if unreachable.
@@ -94,7 +94,7 @@ Tick Test mode (shop managers only) to simulate paid, underpaid, late or expired
 No. On-chain payouts to your wallet are final. Card disputes stay between the buyer, bank and card provider. Refunds are yours to send from your wallet.
 
 = "No payment methods available" or Caravel Pay not showing at checkout =
-"Checkout checks" on the settings page names what hides it: Enable unticked, no valid Polygon wallet, status not Connected, an unsupported currency, or Test mode still on.
+"Checkout checks" on the settings page names what hides it: Enable unticked, no valid Polygon wallet, status not Connected, a changed site address, an unsupported currency, or Test mode still on.
 
 = Order stays Pending payment / Status says "Not connected" =
 For Pending payment, allow POST to /wp-json/caravel-pay/v1/webhook in firewalls/CDNs/caches (logs: WooCommerce › Status › Logs, source caravel-pay; retried 24h). For Not connected, verify public https:// and outgoing HTTPS, then click Reconnect.
@@ -108,25 +108,23 @@ For Pending payment, allow POST to /wp-json/caravel-pay/v1/webhook in firewalls/
 
 == Changelog ==
 
+= 1.2.22 =
+* New: if your site address changed (moved, staging copy, http) and Caravel Pay refuses an order for it, a notice shows both addresses with Reconnect and Check again. Caravel Pay is hidden there until fixed.
+* New: "Checkout checks" compare the connected address with your shop's.
+* Changed: "Who pays the fees" says that some methods need the shop to pay the fee.
+
 = 1.2.21 =
-* New: "Checkout checks" on the settings page name what hides Caravel Pay and test your webhook; orders can show their latest webhook delivery.
-* New: partner stores see both fees and the total.
-* Fixed: the review request counts custom paid statuses and works with translated admin menus.
-* Changed: test advice is now $45; provider fees in this listing updated.
+* "Checkout checks" on the settings page; orders show their latest webhook delivery.
+* Partner stores see both fees and the total.
+* Review request counts custom paid statuses.
 
-= 1.2.20 =
-* Removed the retired manual PayPal and Venmo settings. Hosted payments stay on for eligible orders.
-
-= 1.2.18 =
-* Dutch translation. A paid notice matching no order is logged and retried. Connecting sends a fixed source tag ("wporg").
-
-= 1.2.17 =
-* German and Spanish translations. The review request waits for paid orders and respects "Not now".
+= 1.2.17 to 1.2.20 =
+* Dutch, German and Spanish. Unmatched paid notices are retried. Retired PayPal and Venmo settings removed.
 
 = 1.0.0 to 1.2.16 =
 * Test mode, fees, currencies, PayPal, Venmo, Revolut, ETH payouts, underpaid orders, legacy order storage, first-order help, French translation, settings import.
 
 == Upgrade Notice ==
 
-= 1.2.21 =
-Finds out why Caravel Pay is hidden at checkout or a webhook is blocked. Payment handling and your settings are unchanged.
+= 1.2.22 =
+Tells you when your site address no longer matches the connected one, with one-click Reconnect. Payment handling and settings are unchanged.

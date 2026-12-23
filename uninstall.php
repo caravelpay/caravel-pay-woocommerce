@@ -19,6 +19,7 @@ $caravel_pay_options = array(
     'caravel_pay_connection',
     'caravel_pay_merchant_state',
     'caravel_pay_connect_error',
+    'caravel_pay_address_refusals',
     'caravel_pay_payout_options',
     'caravel_pay_ethereum_payouts',
     'caravel_pay_version',

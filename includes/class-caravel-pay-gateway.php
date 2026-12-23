@@ -21,6 +21,13 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
      */
     private $own_icon = false;
 
+    /**
+     * What the last save or Reconnect reported: 'success' or 'error', and the message.
+     *
+     * @var array<int,array{0:string,1:string}>
+     */
+    private static $messages = array();
+
     public function __construct() {
         $this->id = Caravel_Pay_Orders::GATEWAY_ID;
         $this->method_title = __('Caravel Pay', 'caravel-pay');
@@ -160,7 +167,8 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
                 'description' => __('Seller pays everything: your buyer pays the order total, and the card provider\'s fee and the 2% Caravel fee come off what you receive.', 'caravel-pay')
                     . ' ' . __('Split: the card provider\'s fee is added to your buyer\'s total, and you pay the 2% Caravel fee.', 'caravel-pay')
                     . ' ' . __('Buyer pays everything: the 2% Caravel fee is added to your buyer\'s total too, so you receive the full order total.', 'caravel-pay')
-                    . ' ' . __('Buyers are told at checkout and on the payment page.', 'caravel-pay'),
+                    . ' ' . __('Buyers are told at checkout and on the payment page.', 'caravel-pay')
+                    . ' ' . self::fee_methods_text(),
             ),
             // 1.2.8: card providers that pay in USDT or ETH on Ethereum. On by default, also for stores that update; see
             // Caravel_Pay_Ethereum_Payouts for when it is sent to Caravel Pay.
@@ -190,6 +198,15 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
                 'sanitize_callback' => array(__CLASS__, 'sanitize_fx_buffer'),
             ),
         );
+    }
+
+    /**
+     * 1.2.22: said beside the choice who pays the fee.
+     *
+     * @return string
+     */
+    private static function fee_methods_text() {
+        return __('Some payment methods are only shown when the shop pays the fee.', 'caravel-pay');
     }
 
     /**
@@ -356,6 +373,34 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
             }
             return $saved;
         }
+        $this->connect_saved($wallet, $force);
+        return $saved;
+    }
+
+    /**
+     * 1.2.22: Reconnect with the saved settings, outside the settings form (Caravel_Pay_Address).
+     *
+     * @return array<int,array{0:string,1:string}> 'success' or 'error', and the message.
+     */
+    public static function reconnect() {
+        self::$messages = array();
+        $gateway = new self();
+        $wallet = (string) $gateway->get_option('payout_address', '');
+        if ('' === $wallet) {
+            self::admin_error(__('Enter your payout wallet to connect. Caravel Pay stays hidden at checkout without one.', 'caravel-pay'));
+        } else {
+            $gateway->connect_saved($wallet, true);
+        }
+        return self::$messages;
+    }
+
+    /**
+     * Connect when needed and report the outcome.
+     *
+     * @param string $wallet Saved payout wallet.
+     * @param bool   $force  Reconnect requested.
+     */
+    private function connect_saved($wallet, $force) {
         $result = Caravel_Pay_Connection::after_save($wallet, $force);
         if ('connected' === $result['result']) {
             if (!empty($result['changed'])) {
@@ -383,7 +428,6 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
         if (in_array($result['result'], array('connected', 'unchanged'), true)) {
             $this->apply_ethereum_payouts();
         }
-        return $saved;
     }
 
     /**
@@ -415,6 +459,7 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
      * @param string $message Message.
      */
     private static function admin_error($message) {
+        self::$messages[] = array('error', $message);
         if (class_exists('WC_Admin_Settings')) {
             WC_Admin_Settings::add_error($message);
         }
@@ -424,6 +469,7 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
      * @param string $message Message.
      */
     private static function admin_message($message) {
+        self::$messages[] = array('success', $message);
         if (class_exists('WC_Admin_Settings')) {
             WC_Admin_Settings::add_message($message);
         }
@@ -478,6 +524,10 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
         if ((!Caravel_Pay_Connection::checkout_ready() && !Caravel_Pay_Test::connection_ready()) || Caravel_Pay_Connection::incompatible_fees()) {
             return false;
         }
+        // 1.2.22: Caravel Pay refused an order on this address. After checkout_ready(), whose refresh can clear it.
+        if (Caravel_Pay_Address::blocks_checkout()) {
+            return false;
+        }
         return parent::is_available();
     }
 
@@ -517,7 +567,8 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
         }
         if (Caravel_Pay_Connection::partnered()) {
             $this->method_description = __('Your store is linked to a partner. Both fees come out of your payout.', 'caravel-pay');
-            $this->form_fields['fee_mode']['description'] = __('Choose Seller to cover all fees or Split to have the buyer pay the card provider’s fee. You pay the Caravel and partner fees in both cases.', 'caravel-pay');
+            $this->form_fields['fee_mode']['description'] = __('Choose Seller to cover all fees or Split to have the buyer pay the card provider’s fee. You pay the Caravel and partner fees in both cases.', 'caravel-pay')
+                . ' ' . self::fee_methods_text();
             if (Caravel_Pay_Connection::incompatible_fees()) {
                 $this->form_fields['fee_mode']['options']['buyer'] = __('Buyer pays everything (unavailable)', 'caravel-pay');
             } else {
@@ -567,6 +618,7 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
      * Environment warnings above the settings.
      */
     private function render_notices() {
+        Caravel_Pay_Address::render_result();
         $warnings = array();
         if (Caravel_Pay_Test::enabled()) {
             $warnings[] = __('Test mode is on: checkouts are test checkouts with no real payment, and only shop managers see Caravel Pay at checkout.', 'caravel-pay');

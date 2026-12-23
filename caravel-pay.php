@@ -3,7 +3,7 @@
  * Plugin Name:          Caravel Pay – Card to Crypto Payment Gateway with USDC Payouts for WooCommerce
  * Plugin URI:           https://caravelpay.app/docs/woocommerce
  * Description:          Card payments for high-risk stores: buyers pay by card, Apple Pay or Google Pay, you get USDC in your own wallet. No application. 2% Caravel fee.
- * Version:              1.2.21
+ * Version:              1.2.22
  * Requires at least:    6.6
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -23,13 +23,14 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CARAVEL_PAY_VERSION', '1.2.21');
+define('CARAVEL_PAY_VERSION', '1.2.22');
 define('CARAVEL_PAY_FILE', __FILE__);
 define('CARAVEL_PAY_DIR', plugin_dir_path(__FILE__));
 
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-log.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-api.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-connection.php';
+require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-address.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-lock.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-events.php';
 require_once CARAVEL_PAY_DIR . 'includes/class-caravel-pay-orders.php';
@@ -168,6 +169,10 @@ add_action('woocommerce_admin_order_data_after_order_details', array('Caravel_Pa
 // an order paid with Caravel Pay (Caravel_Pay_Onboarding::rating_screen()), plus explicit action/dismiss handlers.
 add_action('admin_notices', array('Caravel_Pay_Onboarding', 'rating_notice'));
 add_action('admin_post_caravel_pay_rating', array('Caravel_Pay_Onboarding', 'handle'));
+// 1.2.22: Caravel Pay refused an order because the shop's address differs from the connected one.
+add_action('admin_notices', array('Caravel_Pay_Address', 'admin_notice'));
+add_action('admin_post_caravel_pay_address', array('Caravel_Pay_Address', 'handle'));
+add_action('wp_ajax_caravel_pay_address', array('Caravel_Pay_Address', 'dismiss'));
 add_action('admin_post_caravel_pay_diagnose', array('Caravel_Pay_Diagnostics', 'handle'));
 add_action('wp_ajax_caravel_pay_delivery', array('Caravel_Pay_Diagnostics', 'delivery'));
 add_action('woocommerce_admin_order_data_after_order_details', array('Caravel_Pay_Diagnostics', 'order_help'));
@@ -176,7 +181,7 @@ add_action('admin_enqueue_scripts', function () {
     $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
     $section = isset($_GET['section']) ? sanitize_key(wp_unslash($_GET['section'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
     // 1.2.16: also on the order screens, only on a page load that shows the review request.
-    if (('wc-settings' === $page && Caravel_Pay_Orders::GATEWAY_ID === $section) || Caravel_Pay_Onboarding::rating_assets_needed()) {
+    if (('wc-settings' === $page && Caravel_Pay_Orders::GATEWAY_ID === $section) || Caravel_Pay_Onboarding::rating_assets_needed() || '' !== Caravel_Pay_Address::notice_origin()) {
         wp_enqueue_style('caravel-pay-admin', plugins_url('assets/admin.css', CARAVEL_PAY_FILE), array(), CARAVEL_PAY_VERSION);
         wp_enqueue_script('caravel-pay-admin', plugins_url('assets/admin.js', CARAVEL_PAY_FILE), array(), CARAVEL_PAY_VERSION, true);
     }

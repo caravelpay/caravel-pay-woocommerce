@@ -253,6 +253,7 @@ final class Caravel_Pay_Connection {
             'error' => null,
         ), true);
         delete_option(self::OPT_ERROR);
+        Caravel_Pay_Address::clear(); // The new connection has this site address.
         $secret = '';
         $old_secret = '';
         Caravel_Pay_Log::info('Connected to Caravel Pay as ' . $merchant_id . ' (status ' . $status . ')' . ('' !== $old_merchant && $old_merchant !== $merchant_id ? '; ' . $old_merchant . ' stays valid for open checkouts for 7 days.' : '.'));
@@ -342,10 +343,12 @@ final class Caravel_Pay_Connection {
             'partner' => self::partner_terms($response),
             'paused_reason' => substr($reason, 0, 300),
             'fee_rate' => isset($response['fee_rate']) && is_string($response['fee_rate']) ? substr($response['fee_rate'], 0, 10) : '',
+            'origins' => Caravel_Pay_Address::clean(isset($response['origins']) ? $response['origins'] : null),
             'checked_at' => time(),
             'error' => null,
         );
         self::store(self::OPT_STATE, $state, true);
+        Caravel_Pay_Address::recheck();
         return $state;
     }
 
@@ -463,6 +466,12 @@ final class Caravel_Pay_Connection {
         if ('pending_review' === $status) {
             return array('state' => 'pending_review', 'label' => __('Waiting for approval', 'caravel-pay'), 'detail' => __('Caravel Pay is reviewing this store. It stays hidden at checkout until it is approved.', 'caravel-pay'), 'hint' => '');
         }
+        $connected_at = isset($connection['connected_at']) ? (int) $connection['connected_at'] : 0;
+        if (Caravel_Pay_Address::shop_refused()) {
+            $failed = null !== $error && isset($error['at']) && (int) $error['at'] >= $connected_at;
+            return array('state' => 'address_changed', 'label' => __('Address changed', 'caravel-pay'), 'detail' => Caravel_Pay_Address::both_text(Caravel_Pay_Address::shop()),
+                'hint' => $failed ? self::error_detail($error) . '. ' . self::hint($error['code'], isset($error['param']) ? $error['param'] : '') : Caravel_Pay_Address::changed_text());
+        }
         /* translators: 1: wallet address, 2: fee rate, 3: merchant id */
         $detail = sprintf(__('Payouts go to %1$s, minus the %2$s Caravel fee. Merchant ID %3$s.', 'caravel-pay'), $wallet, $fee, self::merchant_id());
         if (isset($state['partner'])) {
@@ -475,7 +484,6 @@ final class Caravel_Pay_Connection {
             }
         }
         $hint = '';
-        $connected_at = isset($connection['connected_at']) ? (int) $connection['connected_at'] : 0;
         if (null !== $error && isset($error['payout_address']) && 0 !== strcasecmp((string) $error['payout_address'], self::connected_wallet())) {
             /* translators: 1: new wallet, 2: error, 3: what to do */
             $hint = sprintf(__('The new wallet %1$s is not connected yet: %2$s. Payouts still go to the wallet above. %3$s', 'caravel-pay'), $error['payout_address'], self::error_detail($error), self::hint($error['code'], isset($error['param']) ? $error['param'] : ''));
@@ -551,7 +559,7 @@ final class Caravel_Pay_Connection {
      * Remove every stored credential and status (uninstall).
      */
     public static function forget() {
-        foreach (array(self::OPT_MERCHANT, self::OPT_SECRET, self::OPT_RETIRED, self::OPT_CONNECTION, self::OPT_STATE, self::OPT_ERROR) as $option) {
+        foreach (array(self::OPT_MERCHANT, self::OPT_SECRET, self::OPT_RETIRED, self::OPT_CONNECTION, self::OPT_STATE, self::OPT_ERROR, Caravel_Pay_Address::OPTION) as $option) {
             delete_option($option);
         }
     }

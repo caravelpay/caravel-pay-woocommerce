@@ -156,8 +156,10 @@ final class Caravel_Pay_Checkout {
 
         $response = Caravel_Pay_API::signed('POST', '/v1/checkouts', $body, 20, $merchant);
         if (is_wp_error($response)) {
+            Caravel_Pay_Address::order_refused($body, $response, $merchant);
             return self::refused($order_id, $body, $response);
         }
+        Caravel_Pay_Address::order_accepted($body);
         $checkout = Caravel_Pay_API::checkout($response);
         $url = is_array($checkout) && isset($checkout['checkout_url']) ? $checkout['checkout_url'] : '';
         if (null === $checkout || !self::valid_checkout_url($url, $checkout['id']) || !Caravel_Pay_Currency::matches($body, $checkout) || $checkout['amount'] !== $amount || empty($checkout['expires_at'])) {

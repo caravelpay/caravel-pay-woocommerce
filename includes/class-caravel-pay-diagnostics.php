@@ -39,6 +39,12 @@ final class Caravel_Pay_Diagnostics {
         } elseif (!empty($state['error'])) {
             $messages[] = __('Could not confirm the latest connection status. Run the checks again.', 'caravel-pay');
         }
+        if (Caravel_Pay_Address::shop_refused()) {
+            $messages[] = Caravel_Pay_Address::changed_text();
+        }
+        foreach (Caravel_Pay_Address::others_refused() as $origin) {
+            $messages[] = Caravel_Pay_Address::other_text($origin);
+        }
         if (Caravel_Pay_Connection::incompatible_fees()) {
             $messages[] = __('Checkout is hidden because this partner store cannot use Buyer pays everything. Choose Seller or Split and save.', 'caravel-pay');
         }
@@ -155,6 +161,9 @@ final class Caravel_Pay_Diagnostics {
                 echo '<li>' . esc_html($message) . '</li>';
             }
             echo '</ul>';
+        }
+        if (Caravel_Pay_Connection::is_connected() && '' !== Caravel_Pay_Address::connected()) {
+            echo '<p><strong>' . esc_html__('Shop address', 'caravel-pay') . '</strong><br>' . esc_html(Caravel_Pay_Address::check_text()) . '</p>';
         }
         echo '<p><strong>' . esc_html__('Test order delivery', 'caravel-pay') . '</strong><br>';
         if ($receipt) {
