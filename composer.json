@@ -1,0 +1,35 @@
+{
+    "name": "caravelpay/caravel-pay-woocommerce",
+    "description": "WooCommerce payment gateway: card, Apple Pay and Google Pay at checkout, paid out in USDC on Polygon to your own wallet.",
+    "type": "wordpress-plugin",
+    "keywords": [
+        "woocommerce",
+        "wordpress",
+        "payment-gateway",
+        "usdc",
+        "polygon",
+        "bitcoin",
+        "lightning",
+        "apple-pay"
+    ],
+    "homepage": "https://caravelpay.app/docs/woocommerce",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "Caravel Pay",
+            "homepage": "https://caravelpay.app"
+        }
+    ],
+    "support": {
+        "docs": "https://caravelpay.app/docs/woocommerce",
+        "issues": "https://github.com/caravelpay/caravel-pay-woocommerce/issues",
+        "source": "https://github.com/caravelpay/caravel-pay-woocommerce"
+    },
+    "require": {
+        "php": ">=7.4",
+        "composer/installers": "^1.0 || ^2.0"
+    },
+    "extra": {
+        "installer-name": "caravel-pay"
+    }
+}
