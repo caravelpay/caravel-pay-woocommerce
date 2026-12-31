@@ -3,12 +3,15 @@
  * A new store's first paid order (since 1.2.15).
  *
  * - The settings page shows a short "Before your first paid order" box until the store's first paid Caravel Pay order.
- * - After at least 3 paid orders and 3 days since the first, OR at least 5 paid orders (1.2.17), an honest review on
- *   WordPress.org is asked for on the Caravel Pay settings page, the WooCommerce Orders list and the screen of an order
- *   paid with Caravel Pay (HPOS and legacy posts storage), only to shop managers.
+ * - After at least 2 paid orders (1.3.0; no waiting time), an honest review on WordPress.org is asked for on the
+ *   Caravel Pay settings page, the WooCommerce Orders list and the screen of an order paid with Caravel Pay (HPOS and
+ *   legacy posts storage), only to shop managers.
  * - Passive page renders never change the stored state. State updates only on an explicit merchant action:
  *   "Write a review on WordPress.org" or "Don't ask again" permanently closes it; "Not now" or WordPress's native notice
  *   dismiss button snoozes it for 30 days, at most twice in total before closing permanently.
+ * - 1.3.0: once per store, the snooze that 1.2.15 and 1.2.16 stored for a mere page view is cleared (upgrade()).
+ * - 1.3.0: one quiet review link at the bottom of the Caravel Pay settings page (render_review_link()). It is a plain
+ *   link: nothing is stored or counted.
  *
  * Everything here is local: no remote call is made for the box or the request.
  *
@@ -24,11 +27,12 @@ final class Caravel_Pay_Onboarding {
     const PAID = 'caravel_pay_paid_orders';
     /** Option (autoload off): array{shown:int,last:int,done:bool} the review request. */
     const RATING = 'caravel_pay_rating_request';
-    const RATING_ORDERS = 3;
-    const RATING_AFTER = 259200; // 3 days after the first paid order (1.2.17).
-    const RATING_FAST_ORDERS = 5; // 1.2.17: active stores qualify at 5 paid orders without waiting 3 days.
+    /** 1.3.0: asked after 2 paid orders, without a waiting time (1.2.17 to 1.2.22: 3 orders and 3 days, or 5 orders). */
+    const RATING_ORDERS = 2;
     const RATING_AGAIN = 2592000; // 30 days between explicit snoozes.
     const RATING_MAX = 2;
+    /** Option (autoload on, 1.3.0): set once the one-time clearing of the 1.2.15/1.2.16 view snooze has run. */
+    const RATING_RESET = 'caravel_pay_rating_reset';
     const COUNT_CAP = 100;
     const ACTION = 'caravel_pay_rating';
     const REVIEW_URL = 'https://wordpress.org/support/plugin/caravel-pay/reviews/#new-post';
@@ -249,7 +253,7 @@ final class Caravel_Pay_Onboarding {
     }
 
     /**
-     * Whether the review request is due now: (>=3 paid orders and >=3 days since first) OR (>=5 paid orders), request
+     * Whether the review request is due now: at least RATING_ORDERS paid orders (1.3.0: 2, no waiting time), request
      * not finished, and either not snoozed yet or 30 days since the last explicit snooze.
      *
      * @param int|null $now Time.
@@ -258,8 +262,7 @@ final class Caravel_Pay_Onboarding {
     public static function rating_due($now = null) {
         $now = null === $now ? time() : (int) $now;
         $paid = self::paid();
-        $eligible = $paid['count'] >= self::RATING_FAST_ORDERS
-            || ($paid['count'] >= self::RATING_ORDERS && $paid['first'] >= 1 && $now - $paid['first'] >= self::RATING_AFTER);
+        $eligible = $paid['count'] >= self::RATING_ORDERS;
         if (!$eligible || Caravel_Pay_Address::blocks_checkout()) {
             return false; // Not while Caravel Pay refuses this shop's address: first things first.
         }
@@ -302,7 +305,7 @@ final class Caravel_Pay_Onboarding {
             <p><strong><?php esc_html_e('Is Caravel Pay working for your store?', 'caravel-pay'); ?></strong>
                 <?php
                 // A lower bound: a store that updated from 1.2.14 or older had at most 10 orders per checkout choice counted.
-                /* translators: %d: number of paid orders (3) */
+                /* translators: %d: number of paid orders (2) */
                 echo esc_html(sprintf(__('Your store has had %d or more paid orders through Caravel Pay.', 'caravel-pay'), self::RATING_ORDERS));
                 echo ' ' . esc_html__('If you have a minute, an honest review on WordPress.org, good or bad, helps other store owners decide whether it suits them.', 'caravel-pay');
                 ?>
@@ -316,6 +319,32 @@ final class Caravel_Pay_Onboarding {
             </p>
         </div>
         <?php
+    }
+
+    /**
+     * 1.3.0: the last line of the Caravel Pay settings page. A plain link to the review page, for every store: it stores
+     * nothing, counts nothing and does not depend on the review request.
+     */
+    public static function render_review_link() {
+        echo '<p class="description caravel-pay-review-link">' . esc_html__('Enjoying Caravel Pay?', 'caravel-pay')
+            . ' <a href="' . esc_url(self::REVIEW_URL) . '" target="_blank" rel="noopener noreferrer">' . esc_html__('Leave an honest review on WordPress.org', 'caravel-pay') . '</a></p>';
+    }
+
+    /**
+     * admin_init, 1.3.0, once per store (its own flag, RATING_RESET): 1.2.15 and 1.2.16 counted a page view of the request
+     * as an answer and stored shown = 1, which snoozed it for 30 days. That row is cleared, so the store is asked as if it
+     * had never been. A real "Not now" stored the same row and is cleared too. A finished request (done) is never touched,
+     * and neither is shown = 2. Never called while rendering a page's notices.
+     */
+    public static function upgrade() {
+        if (false !== get_option(self::RATING_RESET, false)) {
+            return;
+        }
+        $state = get_option(self::RATING, null);
+        if (is_array($state) && empty($state['done']) && isset($state['shown']) && 1 === (int) $state['shown']) {
+            delete_option(self::RATING);
+        }
+        add_option(self::RATING_RESET, '1.3.0', '', true);
     }
 
     /**

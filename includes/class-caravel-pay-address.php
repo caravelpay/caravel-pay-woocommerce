@@ -22,6 +22,9 @@ final class Caravel_Pay_Address {
     /** Option: refused origin => {merchant, at, dismissed: user ids}. Absent on a store without a refusal. */
     const OPTION = 'caravel_pay_address_refusals';
     const ACTION = 'caravel_pay_address';
+    /** 1.3.0 (W2): the close link's own nonce action. It is a GET address that can end up in a server log, so it must
+     * never carry a nonce that Reconnect or Check again would accept. */
+    const DISMISS = 'caravel_pay_address_dismiss';
     /** The checkout fields Caravel Pay checks, in its order. */
     const FIELDS = array('return_url', 'cancel_url', 'callback_url');
     const KEEP = 5;
@@ -205,12 +208,34 @@ final class Caravel_Pay_Address {
     }
 
     /**
-     * The addresses an order placed in this request would send.
+     * The addresses an order placed in this request would send: checkout (cancel), order received (return, 1.3.0: W3)
+     * and webhook.
      *
      * @return string[]
      */
     private static function used() {
-        return array(function_exists('wc_get_checkout_url') ? self::origin(wc_get_checkout_url()) : '', self::origin(Caravel_Pay_Checkout::callback_url()));
+        $checkout = function_exists('wc_get_checkout_url') ? (string) wc_get_checkout_url() : '';
+        return array_values(array_unique(array(self::origin($checkout), self::return_origin($checkout), self::origin(Caravel_Pay_Checkout::callback_url()))));
+    }
+
+    /**
+     * Where the buyer returns after paying, as WooCommerce's get_return_url() builds it without an order: the order-received
+     * page, then the woocommerce_get_return_url filter, which another plugin may use to send buyers elsewhere.
+     *
+     * @param string $checkout Checkout page URL.
+     * @return string Origin, or '' when unknown.
+     */
+    private static function return_origin($checkout) {
+        if ('' === $checkout) {
+            return '';
+        }
+        $url = function_exists('wc_get_endpoint_url') ? (string) wc_get_endpoint_url('order-received', '', $checkout) : $checkout;
+        try {
+            $url = (string) apply_filters('woocommerce_get_return_url', $url, null); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+        } catch (Throwable $e) {
+            // A filter that needs a real order: keep the order-received page.
+        }
+        return self::origin($url);
     }
 
     /**
@@ -238,11 +263,36 @@ final class Caravel_Pay_Address {
      * True when this shop's own address was refused, so reconnecting repairs it. A language or second domain is not: the
      * main address in WordPress is still the connected one, and reconnecting from there would break it.
      *
+     * 1.3.0 (W4): the https form counts too. An http address whose https form is the connected one did not move:
+     * checkouts on https still work, and Reconnect can't help (Caravel Pay connects https addresses only). It is shown as
+     * a refused address, with the advice to use https.
+     *
      * @return bool
      */
     public static function shop_refused() {
         $refusals = self::refusals();
-        return isset($refusals[self::shop()]) && !self::accepts(self::origin(get_option('home', '')));
+        $shop = self::shop();
+        return isset($refusals[$shop]) && !self::accepts_either($shop) && !self::accepts_either(self::origin(get_option('home', '')));
+    }
+
+    /**
+     * The https form of an origin.
+     *
+     * @param string $origin Origin.
+     * @return string
+     */
+    private static function secure($origin) {
+        return 0 === strpos($origin, 'http://') ? 'https://' . substr($origin, 7) : $origin;
+    }
+
+    /**
+     * Whether the origin itself or its https form is a connected address (1.3.0, W4).
+     *
+     * @param string $origin Origin.
+     * @return bool
+     */
+    private static function accepts_either($origin) {
+        return self::accepts($origin) || self::accepts(self::secure($origin));
     }
 
     /**
@@ -337,12 +387,12 @@ final class Caravel_Pay_Address {
         }
         $own = self::shop_refused() && self::shop() === $origin;
         add_action('admin_footer', array(__CLASS__, 'form'));
-        $dismiss = add_query_arg('_wpnonce', wp_create_nonce(self::ACTION), add_query_arg('address', rawurlencode($origin), admin_url('admin-ajax.php?action=caravel_pay_address')));
+        $dismiss = add_query_arg('_wpnonce', wp_create_nonce(self::DISMISS), add_query_arg('address', rawurlencode($origin), admin_url('admin-ajax.php?action=caravel_pay_address')));
         echo '<div class="notice notice-error is-dismissible caravel-pay-address" data-dismiss-url="' . esc_url($dismiss) . '">';
         echo '<p><strong>' . esc_html($own ? self::changed_text() : self::other_text($origin)) . '</strong></p><p>';
         if ($own) {
             echo esc_html(self::both_text(self::shop()) . ' ' . __('Caravel Pay is hidden at checkout until this is fixed.', 'caravel-pay'));
-            echo ' ' . esc_html__('On a test copy of your shop, reconnecting connects only the copy; your live shop keeps its connection.', 'caravel-pay');
+            echo ' ' . esc_html__('On a test copy of your shop with its own database, reconnecting connects only the copy; your live shop keeps its connection. If this copy shares your live shop\'s database, reconnecting here moves the live shop\'s connection to this address.', 'caravel-pay');
         } else {
             /* translators: %s: address the store was connected with */
             echo esc_html(sprintf(__('This shop is connected as %s. Orders are accepted only there, with or without www, so Caravel Pay is hidden where the checkout uses the refused address. Keep the checkout on the connected address, also when each language has its own domain. If this shop no longer uses the refused address, dismiss this notice.', 'caravel-pay'), self::connected()));
@@ -429,7 +479,7 @@ final class Caravel_Pay_Address {
         if (!current_user_can('manage_woocommerce')) {
             wp_send_json_error(array('message' => __('You are not allowed to do this.', 'caravel-pay')), 403);
         }
-        check_ajax_referer(self::ACTION, '_wpnonce');
+        check_ajax_referer(self::DISMISS, '_wpnonce');
         $origin = isset($_GET['address']) ? self::origin(sanitize_text_field(wp_unslash($_GET['address']))) : '';
         $refusals = self::refusals();
         if (isset($refusals[$origin]) && !in_array(get_current_user_id(), $refusals[$origin]['dismissed'], true)) {

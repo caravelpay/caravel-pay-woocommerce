@@ -170,14 +170,14 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
                     . ' ' . __('Buyers are told at checkout and on the payment page.', 'caravel-pay')
                     . ' ' . self::fee_methods_text(),
             ),
-            // 1.2.8: card providers that pay in USDT or ETH on Ethereum. On by default, also for stores that update; see
-            // Caravel_Pay_Ethereum_Payouts for when it is sent to Caravel Pay.
+            // 1.2.8: card providers that pay in USDT or ETH on Ethereum (1.3.0: and USDC on Ethereum). On by default, also
+            // for stores that update; see Caravel_Pay_Ethereum_Payouts for when it is sent to Caravel Pay.
             Caravel_Pay_Ethereum_Payouts::FIELD => array(
                 'title' => __('Ethereum payouts', 'caravel-pay'),
                 'type' => 'checkbox',
                 'label' => __('Allow Ethereum payouts', 'caravel-pay'),
                 'default' => 'yes',
-                'description' => __('Some card providers pay in ETH or USDT on Ethereum instead of USDC on Polygon. With this on, those payments are paid out on Ethereum to the same wallet address, in the coin that arrived. Use a wallet you control, not an exchange deposit address or a contract. Untick to accept Polygon only.', 'caravel-pay'),
+                'description' => __('Some card providers pay in USDC, USDT or ETH on Ethereum instead of USDC on Polygon. With this on, those payments are paid out on Ethereum to the same wallet address, in the coin that arrived. Use a wallet you control, not an exchange deposit address or a contract. Untick to accept Polygon only.', 'caravel-pay'),
             ),
             // 1.2.11: test checkouts in the sandbox (no real payment); only shop managers see the gateway meanwhile.
             Caravel_Pay_Test::FIELD => array(
@@ -612,6 +612,7 @@ class Caravel_Pay_Gateway extends WC_Payment_Gateway {
         echo '<p class="description">' . esc_html__('Buyers who pay with Revolut can also get their own checkout choice, opened on Revolut only.', 'caravel-pay')
             . ' <a href="' . esc_url(admin_url('admin.php?page=wc-settings&tab=checkout&section=' . Caravel_Pay_Orders::REVOLUT_ID)) . '">' . esc_html__('Set up the Revolut choice', 'caravel-pay') . '</a></p>';
         $this->render_import();
+        Caravel_Pay_Onboarding::render_review_link();
     }
 
     /**

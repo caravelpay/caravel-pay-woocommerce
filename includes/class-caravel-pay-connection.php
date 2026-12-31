@@ -494,7 +494,7 @@ final class Caravel_Pay_Connection {
             $hint = __('The status could not be refreshed just now; this is the last known status.', 'caravel-pay');
         }
         return array('state' => 'connected', 'label' => __('Connected', 'caravel-pay'), 'detail' => $detail, 'hint' => $hint,
-            'tokens' => __('Most payouts arrive as USDC on Polygon. Some routes pay out POL (for example Revolut in Europe), and ETH or USDT on Ethereum if you allow Ethereum payouts.', 'caravel-pay'));
+            'tokens' => __('Most payouts arrive as USDC on Polygon. Some routes pay out POL (for example Revolut in Europe), and USDC, USDT or ETH on Ethereum if you allow Ethereum payouts.', 'caravel-pay'));
     }
 
     /**

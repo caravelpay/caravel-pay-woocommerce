@@ -25,6 +25,7 @@ $caravel_pay_options = array(
     'caravel_pay_version',
     'caravel_pay_paid_orders',
     'caravel_pay_rating_request',
+    'caravel_pay_rating_reset',
 );
 foreach ($caravel_pay_options as $caravel_pay_option) {
     delete_option($caravel_pay_option);

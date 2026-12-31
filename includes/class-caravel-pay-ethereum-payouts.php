@@ -1,6 +1,7 @@
 <?php
 /**
- * "Allow Ethereum payouts" (since 1.2.8): USDT and ETH on Ethereum, applied with /v1/merchant/payout-options.
+ * "Allow Ethereum payouts" (since 1.2.8): USDT and ETH on Ethereum, and since 1.3.0 USDC on Ethereum, applied with
+ * /v1/merchant/payout-options.
  *
  * @package CaravelPay
  */
@@ -10,12 +11,14 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Some card providers pay in USDT or ETH on Ethereum instead of USDC on Polygon. With "Allow Ethereum payouts" on (the
- * default, for new installs and for stores that update: owner decision 2026-11-19), the plugin asks Caravel Pay to pay
- * those payments out on Ethereum to the store's payout wallet, in the coin that arrived. Unticking turns both off.
+ * Some card providers pay in USDC, USDT or ETH on Ethereum instead of USDC on Polygon. With "Allow Ethereum payouts" on
+ * (the default, for new installs and for stores that update: owner decision 2026-11-19), the plugin asks Caravel Pay to
+ * pay those payments out on Ethereum to the store's payout wallet, in the coin that arrived. Unticking turns all three
+ * off (1.3.0: USDC on Ethereum too), so the store is paid on Polygon only.
  *
  * When: on every settings save (that includes the first connection and every reconnect: each connect is a new merchant
- * whose options start off), and once after the update to 1.2.8. The plugin reads Caravel Pay's options first and sends
+ * whose options start as Caravel Pay sets them), once after the update to 1.2.8, and once after the update to 1.3.0 for
+ * a store that has it unticked. The plugin reads Caravel Pay's options first and sends
  * only what differs, one option per call. The last confirmed state is kept (caravel_pay_ethereum_payouts), so a save
  * that changes nothing sends nothing. When Caravel Pay can't be reached the change is owed and retried at most once an
  * hour (the next admin page load or the plugin's hourly housekeeping), up to MAX_ATTEMPTS times. When Caravel Pay
@@ -29,7 +32,7 @@ final class Caravel_Pay_Ethereum_Payouts {
     const OPT_VERSION = 'caravel_pay_version';
     const PATH = '/v1/merchant/payout-options';
     /** Caravel Pay's option key => the acknowledgement that confirms its warning. */
-    const OPTIONS = array('usdt_ethereum' => 'USDT_ON_ETHEREUM', 'eth_ethereum' => 'ETH_ON_ETHEREUM');
+    const OPTIONS = array('usdt_ethereum' => 'USDT_ON_ETHEREUM', 'eth_ethereum' => 'ETH_ON_ETHEREUM', 'usdc_ethereum' => 'USDC_ON_ETHEREUM');
     /** Seconds between attempts of an owed change. */
     const RETRY_AFTER = 3600;
     /** Owed attempts before the plugin stops retrying by itself (a settings save starts again). */
@@ -87,14 +90,17 @@ final class Caravel_Pay_Ethereum_Payouts {
     }
 
     /**
-     * Once per plugin version (init): coming from 1.2.7 or older, or a new install, owes one sync of the setting.
+     * Once per plugin version (init): coming from 1.2.7 or older, or a new install, owes one sync of the setting. 1.3.0:
+     * coming from an older version with the setting unticked owes one too, so USDC on Ethereum is switched off as well
+     * (older versions left it as it was). A ticked store owes nothing: nothing is turned on by the update.
      */
     public static function upgrade() {
         $stored = get_option(self::OPT_VERSION, '');
         if (CARAVEL_PAY_VERSION === $stored) {
             return;
         }
-        if (!is_string($stored) || '' === $stored || version_compare($stored, '1.2.8', '<')) {
+        $fresh = !is_string($stored) || '' === $stored || version_compare($stored, '1.2.8', '<');
+        if ($fresh || (version_compare($stored, '1.3.0', '<') && !self::wanted())) {
             $state = self::state();
             $state['pending'] = true;
             $state['attempts'] = 0;
@@ -212,7 +218,12 @@ final class Caravel_Pay_Ethereum_Payouts {
                 $out['off'][] = $key;
             }
         }
-        $enabled = $current['usdt_ethereum']['enabled'] || $current['eth_ethereum']['enabled'];
+        $enabled = false;
+        $offered = false;
+        foreach ($current as $have) {
+            $enabled = $enabled || $have['enabled'];
+            $offered = $offered || $have['available'];
+        }
         // After a refusal the setting shows what Caravel Pay really has.
         $box = '' === $refusal ? $wanted : $enabled;
         self::save_state(array(
@@ -220,6 +231,7 @@ final class Caravel_Pay_Ethereum_Payouts {
             'wanted' => $box ? 'on' : 'off',
             'usdt_ethereum' => $current['usdt_ethereum']['enabled'],
             'eth_ethereum' => $current['eth_ethereum']['enabled'],
+            'usdc_ethereum' => $current['usdc_ethereum']['enabled'],
             'pending' => false,
             'attempts' => 0,
             'attempt_at' => time(),
@@ -231,7 +243,7 @@ final class Caravel_Pay_Ethereum_Payouts {
         $out['result'] = '' === $refusal ? 'synced' : 'refused';
         $out['box'] = $box;
         $out['error'] = $refusal;
-        $out['offered'] = $enabled || $current['usdt_ethereum']['available'] || $current['eth_ethereum']['available'];
+        $out['offered'] = $enabled || $offered;
         if ('' !== $refusal) {
             self::$reported = true;
         }
@@ -288,7 +300,7 @@ final class Caravel_Pay_Ethereum_Payouts {
     }
 
     /**
-     * The two options from a payout-options answer. A missing option is neither on nor offered.
+     * The options from a payout-options answer (OPTIONS). A missing option is neither on nor offered.
      *
      * @param mixed $answer Decoded JSON.
      * @return array<string,array{enabled:bool,available:bool}>
@@ -323,7 +335,7 @@ final class Caravel_Pay_Ethereum_Payouts {
         $reason = rtrim((string) $reason, '. ');
         switch ($kind) {
             case 'on':
-                return __('Ethereum payouts are on for new orders: payments that arrive as ETH or USDT on Ethereum are paid out on Ethereum to your payout wallet, in the coin that arrived.', 'caravel-pay');
+                return __('Ethereum payouts are on for new orders: payments that arrive as USDC, USDT or ETH on Ethereum are paid out on Ethereum to your payout wallet, in the coin that arrived.', 'caravel-pay');
             case 'off':
                 return __('Ethereum payouts are off for new orders.', 'caravel-pay');
             case 'refused':

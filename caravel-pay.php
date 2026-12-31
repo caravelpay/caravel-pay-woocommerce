@@ -3,7 +3,7 @@
  * Plugin Name:          Caravel Pay – Card to Crypto Payment Gateway with USDC Payouts for WooCommerce
  * Plugin URI:           https://caravelpay.app/docs/woocommerce
  * Description:          Card payments for high-risk stores: buyers pay by card, Apple Pay or Google Pay, you get USDC in your own wallet. No application. 2% Caravel fee.
- * Version:              1.2.22
+ * Version:              1.3.0
  * Requires at least:    6.6
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -23,7 +23,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('CARAVEL_PAY_VERSION', '1.2.22');
+define('CARAVEL_PAY_VERSION', '1.3.0');
 define('CARAVEL_PAY_FILE', __FILE__);
 define('CARAVEL_PAY_DIR', plugin_dir_path(__FILE__));
 
@@ -167,6 +167,8 @@ add_filter('woocommerce_get_order_status_labels', array('Caravel_Pay_Test', 'lis
 add_action('woocommerce_admin_order_data_after_order_details', array('Caravel_Pay_Test', 'order_notice'));
 // 1.2.15–1.2.17: honest review request on the Caravel Pay settings page, the WooCommerce Orders list and the screen of
 // an order paid with Caravel Pay (Caravel_Pay_Onboarding::rating_screen()), plus explicit action/dismiss handlers.
+// 1.3.0: once per store, clear the snooze 1.2.15/1.2.16 stored for a page view (never a finished request).
+add_action('admin_init', array('Caravel_Pay_Onboarding', 'upgrade'));
 add_action('admin_notices', array('Caravel_Pay_Onboarding', 'rating_notice'));
 add_action('admin_post_caravel_pay_rating', array('Caravel_Pay_Onboarding', 'handle'));
 // 1.2.22: Caravel Pay refused an order because the shop's address differs from the connected one.
